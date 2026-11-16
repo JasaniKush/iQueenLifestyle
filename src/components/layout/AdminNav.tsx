@@ -1,0 +1,65 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  LayoutDashboard,
+  Sparkles,
+  ShoppingBag,
+  Layers,
+  Users,
+  FileText,
+  FileDown,
+  Settings,
+  Shield,
+} from 'lucide-react';
+
+export const AdminNav: React.FC = () => {
+  const pathname = usePathname();
+
+  const links = [
+    { label: 'Overview', href: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'AI Upload Engine', href: '/admin/uploads', icon: Sparkles },
+    { label: 'Products', href: '/admin/products', icon: ShoppingBag },
+    { label: 'Collections', href: '/admin/collections', icon: Layers },
+    { label: 'Buyers', href: '/admin/buyers', icon: Users },
+    { label: 'Enquiries (RFQ)', href: '/admin/enquiries', icon: FileText },
+    { label: 'PDF Generator', href: '/admin/pdf-generator', icon: FileDown },
+    { label: 'Settings', href: '/admin/settings', icon: Settings },
+  ];
+
+  return (
+    <div className="bg-charcoal-900 text-white border-b border-charcoal-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 overflow-x-auto">
+          <div className="flex items-center space-x-1 sm:space-x-2">
+            <div className="flex items-center gap-1.5 px-3 py-1 bg-gold-500/10 border border-gold-500/30 rounded text-gold-400 text-xs font-bold mr-2">
+              <Shield className="w-3.5 h-3.5" />
+              <span>ADMIN</span>
+            </div>
+
+            {links.map((link) => {
+              const Icon = link.icon;
+              const isActive = pathname === link.href || (link.href !== '/admin/dashboard' && pathname.startsWith(link.href));
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition ${
+                    isActive
+                      ? 'bg-gold-500 text-charcoal-950 font-bold shadow-xs'
+                      : 'text-charcoal-300 hover:text-white hover:bg-charcoal-800'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
