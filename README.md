@@ -1,7 +1,7 @@
 # iQueen Lifestyle — AI-Powered International Fashion Catalogue & Wholesale Platform
 
 > **"Fashion Beyond Borders."**  
-> A high-grade B2B international fashion catalogue and wholesale enquiry platform for **iQueen Lifestyle**, a premier women's Western wear manufacturer, bulk supplier, and exporter headquartered in Mumbai, India.
+> A high-grade B2B international fashion catalogue and wholesale enquiry platform for **iQueen Lifestyle**, a premier women's Western wear manufacturer, bulk supplier, and exporter headquartered in Surat, Gujarat, India.
 
 ---
 

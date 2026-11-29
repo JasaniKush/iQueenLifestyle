@@ -8,7 +8,9 @@ interface AuthContextType {
   company: Company | null;
   isLoading: boolean;
   loginAs: (email: string) => Promise<{ success: boolean; error?: string }>;
-  logout: () => void;
+  adminLogin: (mobile: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  adminChangePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAdmin: boolean;
   isApprovedBuyer: boolean;
@@ -20,8 +22,10 @@ const AuthContext = createContext<AuthContextType>({
   company: null,
   isLoading: true,
   loginAs: async () => ({ success: false }),
-  logout: () => {},
-  refreshUser: async () => {},
+  adminLogin: async () => ({ success: false }),
+  adminChangePassword: async () => ({ success: false }),
+  logout: async () => { },
+  refreshUser: async () => { },
   isAdmin: false,
   isApprovedBuyer: false,
   isPendingBuyer: false,
@@ -32,33 +36,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [company, setCompany] = useState<Company | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load active session from localStorage or default to approved wholesale buyer for seamless viewing
+  // Authenticate session via secure httpOnly cookie on startup
   useEffect(() => {
-    const savedEmail = localStorage.getItem('iqueen_auth_email');
-    if (savedEmail) {
-      fetchUserData(savedEmail);
-    } else {
-      // Default to guest/unauthenticated on first load
-      setIsLoading(false);
-    }
+    fetchUserData();
   }, []);
 
-  const fetchUserData = async (email: string) => {
+  const fetchUserData = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch(`/api/auth/me?email=${encodeURIComponent(email)}`);
+      const res = await fetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json();
-        setUser(data.profile);
+        setUser(data.profile || null);
         setCompany(data.company || null);
-        localStorage.setItem('iqueen_auth_email', email);
       } else {
-        localStorage.removeItem('iqueen_auth_email');
         setUser(null);
         setCompany(null);
       }
     } catch (err) {
-      console.error('Auth error:', err);
+      console.error('Auth verification error:', err);
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -68,7 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginAs = async (email: string) => {
     try {
       setIsLoading(true);
-      const res = await fetch(`/api/auth/login`, {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -77,28 +73,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok && data.profile) {
         setUser(data.profile);
         setCompany(data.company || null);
-        localStorage.setItem('iqueen_auth_email', data.profile.email);
         return { success: true };
       } else {
         return { success: false, error: data.error || 'Authentication failed' };
       }
     } catch (err: any) {
-      return { success: false, error: err.message };
+      return { success: false, error: err.message || 'An error occurred during sign-in' };
     } finally {
       setIsLoading(false);
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('iqueen_auth_email');
-    setUser(null);
-    setCompany(null);
+  const adminLogin = async (mobile: string, password: string) => {
+    try {
+      setIsLoading(true);
+      const res = await fetch('/api/auth/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile, password }),
+      });
+      const data = await res.json();
+      if (res.ok && data.profile) {
+        setUser(data.profile);
+        setCompany(null);
+        return { success: true };
+      } else {
+        return { success: false, error: data.error || 'Administrator login failed' };
+      }
+    } catch (err: any) {
+      return { success: false, error: err.message || 'An error occurred during administrator sign-in' };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const adminChangePassword = async (currentPassword: string, newPassword: string) => {
+    try {
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        return { success: true };
+      } else {
+        return { success: false, error: data.error || 'Failed to change password' };
+      }
+    } catch (err: any) {
+      return { success: false, error: err.message || 'An error occurred during password change' };
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore network errors on logout
+    } finally {
+      setUser(null);
+      setCompany(null);
+    }
   };
 
   const refreshUser = async () => {
-    if (user?.email) {
-      await fetchUserData(user.email);
-    }
+    await fetchUserData();
   };
 
   const isAdmin = user?.role === 'admin';
@@ -112,6 +151,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         company,
         isLoading,
         loginAs,
+        adminLogin,
+        adminChangePassword,
         logout,
         refreshUser,
         isAdmin,

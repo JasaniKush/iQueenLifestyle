@@ -18,11 +18,13 @@ import {
   Edit,
   Eye,
   Layers,
+  Loader2,
 } from 'lucide-react';
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [bulkProcessing, setBulkProcessing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -70,41 +72,66 @@ export default function AdminProductsPage() {
   };
 
   const handleBulkStatusChange = async (newStatus: ProductStatus) => {
-    if (selectedIds.length === 0) return;
+    if (selectedIds.length === 0 || bulkProcessing) return;
     try {
-      for (const id of selectedIds) {
-        await fetch(`/api/products/${id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-user-email': 'admin@iqueenlifestyle.com',
-          },
-          body: JSON.stringify({ status: newStatus }),
-        });
+      setBulkProcessing(true);
+      setActionMessage(`Updating ${selectedIds.length} styles to ${newStatus.replace('_', ' ').toUpperCase()} in Supabase...`);
+      
+      const batchSize = 6;
+      for (let i = 0; i < selectedIds.length; i += batchSize) {
+        const chunk = selectedIds.slice(i, i + batchSize);
+        await Promise.all(
+          chunk.map((id) =>
+            fetch(`/api/products/${id}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-user-email': 'admin@iqueenlifestyle.com',
+              },
+              body: JSON.stringify({ status: newStatus }),
+            })
+          )
+        );
       }
-      setActionMessage(`Updated ${selectedIds.length} styles to ${newStatus.replace('_', ' ').toUpperCase()}`);
+
+      setActionMessage(`Successfully updated ${selectedIds.length} styles to ${newStatus.replace('_', ' ').toUpperCase()}`);
       setSelectedIds([]);
-      fetchProducts();
+      await fetchProducts();
       setTimeout(() => setActionMessage(null), 3000);
     } catch (err: any) {
       alert(err.message);
+    } finally {
+      setBulkProcessing(false);
     }
   };
 
   const handleBulkDelete = async () => {
-    if (selectedIds.length === 0) return;
+    if (selectedIds.length === 0 || bulkProcessing) return;
     if (!confirm(`Are you sure you want to permanently delete ${selectedIds.length} product(s)?`)) return;
     try {
-      for (const id of selectedIds) {
-        await fetch(`/api/products/${id}`, {
-          method: 'DELETE',
-          headers: { 'x-user-email': 'admin@iqueenlifestyle.com' },
-        });
+      setBulkProcessing(true);
+      setActionMessage(`Deleting ${selectedIds.length} product(s)...`);
+
+      const batchSize = 6;
+      for (let i = 0; i < selectedIds.length; i += batchSize) {
+        const chunk = selectedIds.slice(i, i + batchSize);
+        await Promise.all(
+          chunk.map((id) =>
+            fetch(`/api/products/${id}`, {
+              method: 'DELETE',
+              headers: { 'x-user-email': 'admin@iqueenlifestyle.com' },
+            })
+          )
+        );
       }
+
       setSelectedIds([]);
-      fetchProducts();
+      await fetchProducts();
+      setActionMessage(null);
     } catch (err: any) {
       alert(err.message);
+    } finally {
+      setBulkProcessing(false);
     }
   };
 
@@ -193,19 +220,23 @@ export default function AdminProductsPage() {
               <div className="flex items-center gap-2 pl-3 border-l border-charcoal-300">
                 <button
                   onClick={() => handleBulkStatusChange('published')}
-                  className="px-2.5 py-1 bg-emerald-600 text-white text-[11px] font-bold rounded hover:bg-emerald-700 transition"
+                  disabled={bulkProcessing}
+                  className="px-2.5 py-1 bg-emerald-600 text-white text-[11px] font-bold rounded hover:bg-emerald-700 transition flex items-center gap-1 disabled:opacity-50"
                 >
+                  {bulkProcessing && <Loader2 className="w-3 h-3 animate-spin" />}
                   Approve & Publish
                 </button>
                 <button
                   onClick={() => handleBulkStatusChange('archived')}
-                  className="px-2.5 py-1 bg-charcoal-800 text-white text-[11px] font-medium rounded hover:bg-charcoal-700 transition"
+                  disabled={bulkProcessing}
+                  className="px-2.5 py-1 bg-charcoal-800 text-white text-[11px] font-medium rounded hover:bg-charcoal-700 transition disabled:opacity-50"
                 >
                   Archive
                 </button>
                 <button
                   onClick={handleBulkDelete}
-                  className="px-2.5 py-1 bg-red-600 text-white text-[11px] font-medium rounded hover:bg-red-700 transition"
+                  disabled={bulkProcessing}
+                  className="px-2.5 py-1 bg-red-600 text-white text-[11px] font-medium rounded hover:bg-red-700 transition disabled:opacity-50"
                 >
                   Delete
                 </button>

@@ -73,7 +73,7 @@ export default function AdminEnquiriesPage() {
 
   const getWhatsAppFollowUp = (enq: Enquiry) => {
     const text = `Hello ${enq.buyer?.full_name || 'Buyer'} (${enq.company?.company_name || 'Partner'}), this is the iQueen Lifestyle export merchandising desk regarding your Wholesale RFQ ${enq.reference_number} for ${enq.destination_country}. We have reviewed your styles and prepared FOB pricing.`;
-    const phone = enq.buyer?.phone || '+919820012345';
+    const phone = enq.buyer?.phone || '+919601193420';
     return `https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(text)}`;
   };
 
@@ -97,10 +97,10 @@ export default function AdminEnquiriesPage() {
             Export Commercial CRM
           </span>
           <h1 className="font-serif text-3xl font-bold text-charcoal-900">
-            Wholesale RFQ & Quotation Management
+            Wholesale RFQ &amp; Quotation Management
           </h1>
           <p className="text-xs text-charcoal-600 max-w-xl mt-1">
-            Manage bulk pricing requests, prepare FOB Mumbai quotations, and manage communication with international buyers.
+            Manage bulk pricing requests, prepare export quotations, and manage communication with international buyers.
           </p>
         </div>
 
@@ -342,7 +342,7 @@ export default function AdminEnquiriesPage() {
                     rows={4}
                     value={internalNotes}
                     onChange={(e) => setInternalNotes(e.target.value)}
-                    placeholder="Enter FOB Mumbai unit rate, lead times, custom labeling charges, and packing carton estimates..."
+                    placeholder="Enter FOB/CIF unit rate, lead times, custom labeling charges, and packing carton estimates..."
                     className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
                   />
                 </div>

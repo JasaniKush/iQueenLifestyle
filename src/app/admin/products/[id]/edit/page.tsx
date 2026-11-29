@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -19,6 +19,8 @@ import {
   Info,
   Layers,
   Save,
+  UploadCloud,
+  Loader2,
 } from 'lucide-react';
 
 export default function ProductReviewEditPage() {
@@ -33,6 +35,8 @@ export default function ProductReviewEditPage() {
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newColor, setNewColor] = useState('');
   const [newSize, setNewSize] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchProduct();
@@ -77,7 +81,8 @@ export default function ProductReviewEditPage() {
         }),
       });
 
-      if (res.ok) {
+      const data = await res.json();
+      if (res.ok && data.success) {
         setProduct((prev) => (prev ? { ...prev, status: updatedStatus } : null));
         alert(
           statusOverride === 'published'
@@ -85,6 +90,8 @@ export default function ProductReviewEditPage() {
             : 'Changes saved successfully.'
         );
         router.push('/admin/products');
+      } else {
+        alert(data.error || 'Failed to save product changes. Please check server logs.');
       }
     } catch (err: any) {
       alert(err.message);
@@ -132,6 +139,35 @@ export default function ProductReviewEditPage() {
     setActiveImageIndex(index);
   };
 
+  /** Upload a real image file from admin's computer to this product */
+  const handleUploadImageFile = async (file: File, asPrimary: boolean) => {
+    if (!product) return;
+    setUploadingImage(true);
+    setImageUploadError(null);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      fd.append('is_primary', String(asPrimary));
+
+      const res = await fetch(`/api/products/${product.id}/images`, {
+        method: 'POST',
+        headers: { 'x-user-email': 'admin@iqueenlifestyle.com' },
+        body: fd,
+      });
+      const data = await res.json();
+      if (res.ok && data.image) {
+        // Refresh product to get updated images
+        await fetchProduct();
+      } else {
+        setImageUploadError(data.error || 'Failed to upload image.');
+      }
+    } catch (err: any) {
+      setImageUploadError(err.message);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const handleDeleteProduct = async () => {
     if (!product) return;
     if (!confirm('Are you sure you want to reject this extraction and delete the product?')) return;
@@ -168,7 +204,7 @@ export default function ProductReviewEditPage() {
   }
 
   const images = product.images || [];
-  const activeImage = images[activeImageIndex]?.image_url || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000';
+  const activeImage = images[activeImageIndex]?.image_url || '';
   const metadata = product.ai_metadata;
 
   return (
@@ -277,20 +313,27 @@ export default function ProductReviewEditPage() {
 
             {/* Main Preview */}
             <div className="relative h-96 bg-charcoal-100 rounded-lg overflow-hidden border border-charcoal-200">
-              <Image
-                src={activeImage}
-                alt={product.title}
-                fill
-                className="object-cover"
-              />
+              {activeImage ? (
+                <Image
+                  src={activeImage}
+                  alt={product.title}
+                  fill
+                  className="object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-charcoal-400">
+                  <UploadCloud className="w-10 h-10" />
+                  <span className="text-xs font-medium">No image yet — upload below</span>
+                </div>
+              )}
               <div className="absolute top-3 left-3 bg-charcoal-950/80 text-gold-300 font-mono text-[10px] font-bold px-2 py-0.5 rounded">
-                Photo {activeImageIndex + 1} of {images.length}
+                Photo {images.length > 0 ? activeImageIndex + 1 : 0} of {images.length}
               </div>
             </div>
 
             {/* Thumbnail selector */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {images.map((img, idx) => (
+              {images.filter((img) => img.image_url).map((img, idx) => (
                 <div key={img.id || idx} className="relative group/thumb flex-shrink-0">
                   <button
                     onClick={() => setActiveImageIndex(idx)}
@@ -319,26 +362,63 @@ export default function ProductReviewEditPage() {
               ))}
             </div>
 
-            {/* Add new photo url */}
-            <div className="pt-2 border-t border-charcoal-100 space-y-2">
-              <label className="text-xs font-semibold text-charcoal-800 block">
-                Add Image URL / Supabase Asset:
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newImageUrl}
-                  onChange={(e) => setNewImageUrl(e.target.value)}
-                  placeholder="https://... image URL"
-                  className="flex-1 px-3 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddImage}
-                  className="px-3 py-1.5 bg-charcoal-900 text-white text-xs font-semibold rounded hover:bg-gold-600 transition"
-                >
-                  Add
-                </button>
+            {/* Add new photo: File upload OR URL */}
+            <div className="pt-2 border-t border-charcoal-100 space-y-3">
+              {/* Real file upload */}
+              <div>
+                <label className="text-xs font-semibold text-charcoal-800 block mb-1">
+                  Upload Product Photo from Computer:
+                </label>
+                <label className={`flex items-center gap-2 px-3 py-2.5 border-2 border-dashed rounded-lg cursor-pointer transition text-xs font-medium ${
+                  uploadingImage
+                    ? 'border-gold-300 bg-gold-50 text-gold-700'
+                    : 'border-charcoal-300 hover:border-gold-400 bg-charcoal-50/40 text-charcoal-700 hover:text-gold-700'
+                }`}>
+                  {uploadingImage ? (
+                    <><Loader2 className="w-4 h-4 animate-spin text-gold-600" /> Uploading image...</>
+                  ) : (
+                    <><UploadCloud className="w-4 h-4 text-gold-600" /> Click to upload JPG, PNG, or WebP</>
+                  )}
+                  <input
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    disabled={uploadingImage}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadImageFile(f, images.length === 0);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                {imageUploadError && (
+                  <div className="text-[11px] text-red-700 mt-1 flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" /> {imageUploadError}
+                  </div>
+                )}
+              </div>
+
+              {/* URL fallback */}
+              <div>
+                <label className="text-xs font-semibold text-charcoal-800 block mb-1">
+                  Or Add by URL:
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newImageUrl}
+                    onChange={(e) => setNewImageUrl(e.target.value)}
+                    placeholder="https://... image URL"
+                    className="flex-1 px-3 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddImage}
+                    className="px-3 py-1.5 bg-charcoal-900 text-white text-xs font-semibold rounded hover:bg-gold-600 transition"
+                  >
+                    Add
+                  </button>
+                </div>
               </div>
             </div>
           </div>

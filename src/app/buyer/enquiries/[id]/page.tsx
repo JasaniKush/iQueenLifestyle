@@ -168,7 +168,7 @@ export default function BuyerEnquiryDetailPage() {
           </p>
         </div>
         <a
-          href={`https://wa.me/919820012345?text=${encodeURIComponent(
+          href={`https://wa.me/919601193420?text=${encodeURIComponent(
             `Hello iQueen Lifestyle, following up on Wholesale RFQ ${enquiry.reference_number} for ${enquiry.destination_country}.`
           )}`}
           target="_blank"

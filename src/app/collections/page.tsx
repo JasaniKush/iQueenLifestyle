@@ -6,13 +6,13 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 
 export default function CollectionsPage() {
   return (
-    <div className="space-y-16 pb-20">
+    <div className="space-y-10 sm:space-y-16 pb-12 sm:pb-20">
       {/* Header */}
-      <section className="bg-charcoal-950 text-white py-16 border-b border-charcoal-800 text-center space-y-3">
+      <section className="bg-charcoal-950 text-white py-10 sm:py-16 border-b border-charcoal-800 text-center space-y-3 px-4">
         <span className="text-[10px] font-bold tracking-widest3 uppercase text-gold-400">
           International Lookbooks
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl font-bold">
+        <h1 className="font-serif text-3xl sm:text-5xl font-bold">
           Curated Wholesale Collections
         </h1>
         <p className="max-w-xl mx-auto text-xs sm:text-sm text-charcoal-300 font-light">
@@ -22,13 +22,13 @@ export default function CollectionsPage() {
 
       {/* Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
           {initialCollections.map((col) => (
             <div
               key={col.id}
               className="group bg-white rounded-xl overflow-hidden border border-charcoal-200 hover:border-gold-400 hover:shadow-luxury transition duration-300 flex flex-col"
             >
-              <div className="relative h-80 sm:h-96 bg-charcoal-100 overflow-hidden">
+              <div className="relative h-56 sm:h-80 md:h-96 bg-charcoal-100 overflow-hidden">
                 <Image
                   src={col.cover_image_url}
                   alt={col.title}

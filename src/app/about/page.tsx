@@ -14,9 +14,9 @@ import {
 
 export default function AboutPage() {
   return (
-    <div className="space-y-20 pb-20">
+    <div className="space-y-12 sm:space-y-20 pb-12 sm:pb-20">
       {/* Header Banner */}
-      <section className="bg-charcoal-950 text-white py-20 border-b border-charcoal-800 relative overflow-hidden">
+      <section className="bg-charcoal-950 text-white py-12 sm:py-20 border-b border-charcoal-800 relative overflow-hidden">
         <div className="absolute inset-0 opacity-20">
           <Image
             src="https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2000&auto=format&fit=crop"
@@ -29,7 +29,7 @@ export default function AboutPage() {
           <span className="text-[10px] font-bold tracking-widest3 uppercase text-gold-400">
             About iQueen Lifestyle
           </span>
-          <h1 className="font-serif text-4xl sm:text-6xl font-bold">
+          <h1 className="font-serif text-3xl sm:text-6xl font-bold">
             Fashion Beyond Borders.
           </h1>
           <p className="max-w-2xl mx-auto text-xs sm:text-sm text-charcoal-300 font-light leading-relaxed">
@@ -40,7 +40,7 @@ export default function AboutPage() {
 
       {/* Company Overview */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-12 items-center">
           <div className="space-y-6">
             <span className="text-[10px] font-bold tracking-widest2 uppercase text-gold-700">
               Our Manufacturing Heritage
@@ -49,7 +49,7 @@ export default function AboutPage() {
               Specialized in high-grade women&apos;s Western wear for global brands.
             </h2>
             <p className="text-xs sm:text-sm text-charcoal-600 leading-relaxed">
-              Based in Mumbai, India—one of the world&apos;s foremost textile and apparel export hubs—iQueen Lifestyle operates state-of-the-art cut, make, and trim (CMT) and fully factored manufacturing operations.
+              Based in Surat, Gujarat, India—the nation&apos;s foremost textile and apparel manufacturing capital—iQueen Lifestyle operates state-of-the-art cut, make, and trim (CMT) and fully factored manufacturing operations.
             </p>
             <p className="text-xs sm:text-sm text-charcoal-600 leading-relaxed">
               We specialize exclusively in women&apos;s Western wear silhouettes: structured evening gowns, sharp tailored suiting, matching co-ord sets, tiered vacation dresses, fluid organza blouses, and wide-leg trousers.
@@ -59,7 +59,7 @@ export default function AboutPage() {
               <div className="flex items-start gap-3">
                 <CheckCircle className="w-4 h-4 text-gold-600 mt-0.5 flex-shrink-0" />
                 <span className="text-xs text-charcoal-700">
-                  <strong>Direct Export Pricing:</strong> Bypassing trading intermediaries to provide transparent FOB Mumbai and CIF global rates.
+                  <strong>Direct Export Pricing:</strong> Bypassing trading intermediaries to provide transparent FOB and CIF global rates.
                 </span>
               </div>
               <div className="flex items-start gap-3">
@@ -77,7 +77,7 @@ export default function AboutPage() {
             </div>
           </div>
 
-          <div className="relative h-96 sm:h-[480px] rounded-lg overflow-hidden shadow-luxury">
+          <div className="relative h-56 sm:h-96 lg:h-[480px] rounded-lg overflow-hidden shadow-luxury">
             <Image
               src="https://images.unsplash.com/photo-1548624313-0396c75e4b1a?q=80&w=1000&auto=format&fit=crop"
               alt="Quality tailoring and inspection"
@@ -89,8 +89,8 @@ export default function AboutPage() {
       </section>
 
       {/* Global Footprint */}
-      <section className="bg-champagne-50/50 py-16 border-y border-gold-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <section className="bg-champagne-50/50 py-10 sm:py-16 border-y border-gold-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-[10px] font-bold tracking-widest2 uppercase text-gold-700">
               International Markets

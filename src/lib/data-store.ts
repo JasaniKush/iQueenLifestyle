@@ -20,9 +20,10 @@ import {
   initialEnquiries,
   initialSiteSettings,
 } from './sample-data';
+import { isSupabaseConfigured, getServiceSupabase } from './supabase';
 
-// Persistent in-memory store across requests in dev mode
-class DataStore {
+class HybridDataStore {
+  // In-memory fallback / cache
   private products: Product[] = [...initialProducts];
   private collections: Collection[] = [...initialCollections];
   private companies: Company[] = [...initialCompanies];
@@ -37,7 +38,7 @@ class DataStore {
       admin_id: 'admin-user-1',
       action_type: 'SYSTEM_INIT',
       target_resource: 'DATABASE',
-      details: { message: 'iQueen Lifestyle catalogue platform initialized' },
+      details: { message: 'iQueen Lifestyle database layer initialized' },
       created_at: new Date().toISOString(),
     },
   ];
@@ -50,8 +51,89 @@ class DataStore {
     collectionSlug?: string;
     featured?: boolean;
   }): Promise<Product[]> {
-    let result = [...this.products];
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        let query = client.from('products').select(`
+          *,
+          images:product_images(*)
+        `);
 
+        if (params?.status && params.status !== 'all') {
+          query = query.or(`status.eq.${params.status},publishing_status.eq.${params.status},review_status.eq.${params.status}`);
+        }
+        if (params?.category && params.category !== 'all') {
+          query = query.ilike('category', params.category);
+        }
+        if (params?.featured) {
+          query = query.eq('is_featured', true);
+        }
+        if (params?.search) {
+          query = query.or(
+            `title.ilike.%${params.search}%,sku.ilike.%${params.search}%,fabric.ilike.%${params.search}%,description.ilike.%${params.search}%`
+          );
+        }
+
+        const { data, error } = await query.order('created_at', { ascending: false });
+        if (!error && data && data.length > 0) {
+          return data.map((p: any) => ({
+            id: p.id,
+            sku: p.product_code || p.sku,
+            title: p.product_name || p.title,
+            category: p.category,
+            subcategory: p.subcategory,
+            description: p.description,
+            fabric: p.fabric,
+            pattern: p.pattern,
+            neckline: p.neckline,
+            sleeve_type: p.sleeve_type,
+            sleeve_length: p.sleeve_length,
+            garment_length: p.garment_length,
+            garment_height: p.garment_height,
+            fit_type: p.fit_type,
+            bust_measurements: p.bust_measurements,
+            waist_measurements: p.waist_measurements,
+            hip_measurements: p.hip_measurements,
+            other_measurements: p.other_measurements,
+            measurement_unit: p.measurement_unit || 'cm',
+            status: p.status || p.publishing_status || 'draft',
+            is_featured: p.is_featured,
+            ai_metadata: p.ai_metadata,
+            admin_notes: p.admin_notes,
+            created_at: p.created_at,
+            updated_at: p.updated_at,
+            images: (p.images || []).map((img: any) => ({
+              id: img.id,
+              product_id: img.product_id,
+              image_url: img.image_url || img.storage_path,
+              storage_path: img.storage_path,
+              is_primary: img.is_primary,
+              display_order: img.display_order,
+              alt_text: img.alt_text,
+              source_upload_id: img.original_catalogue_id || img.source_upload_id,
+              page_number: img.source_page_number || img.page_number,
+            })),
+            variants: (p.ai_metadata?.variants && Array.isArray(p.ai_metadata.variants))
+              ? p.ai_metadata.variants
+              : (p.available_sizes || ['S', 'M', 'L']).map((s: string, sIdx: number) => ({
+                id: `var-${p.id}-${sIdx}`,
+                product_id: p.id,
+                color_name: p.colour || 'Standard',
+                size: s,
+                sku_variant: `${p.product_code || p.sku}-${s}`,
+                moq: 50,
+                in_stock: true,
+                created_at: p.created_at,
+              })),
+          }));
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase query fallback to in-memory cache:', err);
+      }
+    }
+
+    // In-memory fallback
+    let result = [...this.products];
     if (params?.status && params.status !== 'all') {
       result = result.filter((p) => p.status === params.status);
     }
@@ -81,30 +163,190 @@ class DataStore {
   }
 
   async getProductById(id: string): Promise<Product | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('products')
+          .select(`
+            *,
+            images:product_images(*)
+          `)
+          .eq('id', id)
+          .single();
+
+        if (!error && data) {
+          return {
+            ...data,
+            sku: data.product_code || data.sku,
+            title: data.product_name || data.title,
+            status: data.status || data.publishing_status,
+            images: (data.images || []).map((img: any) => ({
+              id: img.id,
+              product_id: img.product_id,
+              image_url: img.image_url || img.storage_path,
+              storage_path: img.storage_path,
+              is_primary: img.is_primary,
+              display_order: img.display_order,
+            })),
+            variants: (data.ai_metadata?.variants && Array.isArray(data.ai_metadata.variants))
+              ? data.ai_metadata.variants
+              : [],
+          };
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getProductById fallback:', err);
+      }
+    }
+
     const product = this.products.find((p) => p.id === id);
     return product ? { ...product } : null;
   }
 
   async getProductBySku(sku: string): Promise<Product | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('products')
+          .select(`*, images:product_images(*)`)
+          .or(`product_code.ilike.${sku},sku.ilike.${sku}`)
+          .single();
+
+        if (!error && data) {
+          return {
+            ...data,
+            sku: data.product_code || data.sku,
+            title: data.product_name || data.title,
+            status: data.status || data.publishing_status,
+          };
+        }
+      } catch (err) {
+        // Fallback
+      }
+    }
+
     const product = this.products.find((p) => p.sku.toLowerCase() === sku.toLowerCase());
     return product ? { ...product } : null;
   }
 
   async createProduct(data: Omit<Product, 'id' | 'created_at' | 'updated_at'>): Promise<Product> {
+    const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'prod-' + Math.random().toString(36).substring(2, 9);
     const newProduct: Product = {
       ...data,
-      id: 'prod-' + Math.random().toString(36).substring(2, 9),
+      id,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       images: data.images || [],
       variants: data.variants || [],
     };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const pubStatus = newProduct.status === 'published' ? 'published' : (newProduct.status === 'archived' ? 'archived' : 'draft');
+        const revStatus = newProduct.status === 'published' ? 'reviewed' : 'pending_review';
+
+        const { error } = await client.from('products').insert({
+          id: newProduct.id,
+          product_code: newProduct.sku,
+          sku: newProduct.sku,
+          product_name: newProduct.title,
+          title: newProduct.title,
+          category: newProduct.category || 'Tops & Blouses',
+          subcategory: newProduct.subcategory,
+          description: newProduct.description,
+          fabric: newProduct.fabric || 'Knitting',
+          pattern: newProduct.pattern,
+          neckline: newProduct.neckline,
+          sleeve_type: newProduct.sleeve_type,
+          sleeve_length: newProduct.sleeve_length,
+          garment_length: newProduct.garment_length,
+          garment_height: newProduct.garment_height,
+          fit_type: newProduct.fit_type,
+          bust_measurements: newProduct.bust_measurements,
+          waist_measurements: newProduct.waist_measurements,
+          hip_measurements: newProduct.hip_measurements,
+          measurement_unit: newProduct.measurement_unit || 'cm',
+          status: newProduct.status,
+          publishing_status: pubStatus,
+          review_status: revStatus,
+          is_featured: newProduct.is_featured,
+          ai_metadata: {
+            ...(newProduct.ai_metadata || {}),
+            variants: newProduct.variants || [],
+          },
+          admin_notes: newProduct.admin_notes,
+        });
+
+        if (!error && newProduct.images && newProduct.images.length > 0) {
+          await client.from('product_images').insert(
+            newProduct.images.map((img) => ({
+              product_id: newProduct.id,
+              storage_path: img.image_url,
+              image_url: img.image_url,
+              is_primary: img.is_primary,
+              display_order: img.display_order,
+              alt_text: img.alt_text,
+            }))
+          );
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase insert failed, keeping in memory:', err);
+      }
+    }
+
     this.products.unshift(newProduct);
     await this.logAdminActivity('admin-user-1', 'CREATE_PRODUCT', newProduct.sku, { title: newProduct.title });
     return newProduct;
   }
 
   async updateProduct(id: string, updates: Partial<Product>): Promise<Product | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const payload: Record<string, any> = { ...updates, updated_at: new Date().toISOString() };
+        if (updates.sku) payload.product_code = updates.sku;
+        if (updates.title) payload.product_name = updates.title;
+        if (updates.status) {
+          payload.status = updates.status;
+          payload.publishing_status = updates.status === 'published' ? 'published' : (updates.status === 'archived' ? 'archived' : 'draft');
+          payload.review_status = updates.status === 'published' ? 'reviewed' : 'pending_review';
+        }
+
+        // Strip non-column objects
+        delete payload.images;
+        delete payload.variants;
+        delete payload.id;
+
+        const { error: updErr } = await client.from('products').update(payload).eq('id', id);
+        if (updErr) {
+          console.warn('[DataStore] Supabase updateProduct error:', updErr);
+        }
+
+        if (updates.images) {
+          await client.from('product_images').delete().eq('product_id', id);
+          if (updates.images.length > 0) {
+            await client.from('product_images').insert(
+              updates.images.map((img) => ({
+                product_id: id,
+                storage_path: img.image_url,
+                image_url: img.image_url,
+                is_primary: img.is_primary,
+                display_order: img.display_order,
+              }))
+            );
+          }
+        }
+
+        await this.logAdminActivity('admin-user-1', 'UPDATE_PRODUCT', updates.sku || id, updates);
+        const updated = await this.getProductById(id);
+        if (updated) return updated;
+      } catch (err) {
+        console.warn('[DataStore] Supabase updateProduct fallback:', err);
+      }
+    }
+
     const index = this.products.findIndex((p) => p.id === id);
     if (index === -1) return null;
 
@@ -118,6 +360,20 @@ class DataStore {
   }
 
   async deleteProduct(id: string): Promise<boolean> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        await client.from('product_images').delete().eq('product_id', id);
+        const { error } = await client.from('products').delete().eq('id', id);
+        if (!error) {
+          await this.logAdminActivity('admin-user-1', 'DELETE_PRODUCT', id, { id });
+          return true;
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase deleteProduct fallback:', err);
+      }
+    }
+
     const index = this.products.findIndex((p) => p.id === id);
     if (index === -1) return false;
     const [deleted] = this.products.splice(index, 1);
@@ -147,23 +403,90 @@ class DataStore {
 
   // =================== PROFILES & BUYERS ===================
   async getProfiles(params?: { role?: string; status?: BuyerStatus }): Promise<Profile[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        let query = client.from('profiles').select('*');
+        if (params?.role) query = query.eq('role', params.role);
+        if (params?.status) query = query.or(`status.eq.${params.status},buyer_status.eq.${params.status}`);
+        const { data, error } = await query;
+        if (!error && data && data.length > 0) {
+          return data.map((p: any) => ({
+            ...p,
+            status: p.buyer_status || p.status,
+          }));
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getProfiles fallback:', err);
+      }
+    }
+
     let result = [...this.profiles];
-    if (params?.role) {
-      result = result.filter((p) => p.role === params.role);
-    }
-    if (params?.status) {
-      result = result.filter((p) => p.status === params.status);
-    }
+    if (params?.role) result = result.filter((p) => p.role === params.role);
+    if (params?.status) result = result.filter((p) => p.status === params.status);
     return result;
   }
 
   async getProfileById(id: string): Promise<Profile | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client.from('profiles').select('*').eq('id', id).single();
+        if (!error && data) {
+          return { ...data, status: data.buyer_status || data.status };
+        }
+      } catch (err) {
+        // Fallback
+      }
+    }
     const p = this.profiles.find((item) => item.id === id);
     return p ? { ...p } : null;
   }
 
   async getProfileByEmail(email: string): Promise<Profile | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('profiles')
+          .select('*')
+          .ilike('email', email)
+          .single();
+        if (!error && data) {
+          return { ...data, status: data.buyer_status || data.status };
+        }
+      } catch (err) {
+        // Fallback
+      }
+    }
     const p = this.profiles.find((item) => item.email.toLowerCase() === email.toLowerCase());
+    return p ? { ...p } : null;
+  }
+
+  /** Look up a profile by phone number (digits-only match, last 10 digits). Used for admin login. */
+  async getProfileByPhone(phone: string): Promise<Profile | null> {
+    const digits = phone.replace(/[^0-9]/g, '');
+    if (!digits) return null;
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const last10 = digits.slice(-10);
+        const { data, error } = await client
+          .from('profiles')
+          .select('*')
+          .ilike('phone', `%${last10}%`)
+          .single();
+        if (!error && data) {
+          return { ...data, status: data.buyer_status || data.status };
+        }
+      } catch {
+        // Fallback to in-memory
+      }
+    }
+    const p = this.profiles.find((item) => {
+      const stored = (item.phone || '').replace(/[^0-9]/g, '');
+      return stored.endsWith(digits.slice(-10)) || digits.endsWith(stored.slice(-10));
+    });
     return p ? { ...p } : null;
   }
 
@@ -178,7 +501,7 @@ class DataStore {
     yearsInBusiness?: number;
     expectedOrderVolume?: string;
   }): Promise<{ profile: Profile; company: Company }> {
-    const companyId = 'comp-' + Math.random().toString(36).substring(2, 9);
+    const companyId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'comp-' + Math.random().toString(36).substring(2, 9);
     const newCompany: Company = {
       id: companyId,
       company_name: data.companyName,
@@ -193,19 +516,60 @@ class DataStore {
     };
     this.companies.push(newCompany);
 
-    const profileId = 'buyer-' + Math.random().toString(36).substring(2, 9);
+    const profileId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'buyer-' + Math.random().toString(36).substring(2, 9);
     const newProfile: Profile = {
       id: profileId,
       email: data.email,
       full_name: data.fullName,
       role: 'buyer',
-      status: 'pending', // Explicit pending requirement!
+      status: 'pending',
       company_id: companyId,
       phone: data.phone,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
     this.profiles.push(newProfile);
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        // 1. Insert into profiles table
+        const { data: insertedProfile } = await client
+          .from('profiles')
+          .insert({
+            id: profileId,
+            email: data.email,
+            full_name: data.fullName,
+            company_name: data.companyName,
+            country: data.country,
+            phone: data.phone,
+            business_type: data.businessType,
+            role: 'buyer',
+            buyer_status: 'pending',
+            status: 'pending',
+          })
+          .select()
+          .single();
+
+        const actualProfileId = insertedProfile?.id || profileId;
+
+        // 2. Insert into buyer_applications table
+        await client.from('buyer_applications').insert({
+          user_id: actualProfileId,
+          company_name: data.companyName,
+          country: data.country,
+          business_email: data.email,
+          phone: data.phone,
+          business_type: data.businessType,
+          website: data.website,
+          years_in_business: data.yearsInBusiness || 1,
+          expected_order_volume: data.expectedOrderVolume || 'Under 1,000 units',
+          application_status: 'pending',
+        });
+      } catch (err) {
+        console.warn('[DataStore] Supabase buyer registration fallback:', err);
+      }
+    }
 
     await this.logAdminActivity('SYSTEM', 'NEW_BUYER_REGISTRATION', profileId, {
       company: data.companyName,
@@ -220,20 +584,46 @@ class DataStore {
     status: BuyerStatus,
     adminNotes?: string
   ): Promise<Profile | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        await client
+          .from('profiles')
+          .update({
+            status,
+            buyer_status: status,
+            updated_at: new Date().toISOString(),
+          })
+          .or(`id.eq.${profileId},email.eq.${profileId}`);
+
+        // Also update buyer_applications
+        await client
+          .from('buyer_applications')
+          .update({
+            application_status: status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending',
+            admin_notes: adminNotes,
+            reviewed_at: new Date().toISOString(),
+          })
+          .or(`user_id.eq.${profileId},id.eq.${profileId}`);
+
+        const updatedProfile = await this.getProfileById(profileId);
+        if (updatedProfile) {
+          await this.logAdminActivity('admin-user-1', `BUYER_${status.toUpperCase()}`, profileId, {
+            status,
+            notes: adminNotes,
+          });
+          return updatedProfile;
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase updateBuyerStatus fallback:', err);
+      }
+    }
+
     const index = this.profiles.findIndex((p) => p.id === profileId);
     if (index === -1) return null;
 
     this.profiles[index].status = status;
     this.profiles[index].updated_at = new Date().toISOString();
-
-    if (this.profiles[index].company_id && adminNotes) {
-      const compIndex = this.companies.findIndex(
-        (c) => c.id === this.profiles[index].company_id
-      );
-      if (compIndex !== -1) {
-        this.companies[compIndex].verification_notes = adminNotes;
-      }
-    }
 
     await this.logAdminActivity('admin-user-1', `BUYER_${status.toUpperCase()}`, profileId, {
       status,
@@ -243,8 +633,29 @@ class DataStore {
     return { ...this.profiles[index] };
   }
 
-  // =================== COMPANIES ===================
   async getCompanies(): Promise<Company[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client.from('buyer_applications').select('*');
+        if (!error && data && data.length > 0) {
+          return data.map((app: any) => ({
+            id: app.id,
+            company_name: app.company_name,
+            business_type: app.business_type,
+            country: app.country,
+            business_email: app.business_email,
+            phone: app.phone,
+            website: app.website,
+            years_in_business: app.years_in_business || 1,
+            expected_order_volume: app.expected_order_volume || 'Under 1,000 units',
+            created_at: app.created_at,
+          }));
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getCompanies fallback:', err);
+      }
+    }
     return [...this.companies];
   }
 
@@ -255,6 +666,65 @@ class DataStore {
 
   // =================== ENQUIRIES (RFQ) ===================
   async getEnquiries(params?: { buyerId?: string; status?: EnquiryStatus }): Promise<Enquiry[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        let query = client
+          .from('enquiries')
+          .select(`
+            *,
+            buyer:profiles(*),
+            items:enquiry_items(
+              *,
+              product:products(*)
+            )
+          `)
+          .order('created_at', { ascending: false });
+
+        if (params?.buyerId) {
+          query = query.eq('buyer_id', params.buyerId);
+        }
+        if (params?.status) {
+          query = query.eq('enquiry_status', params.status);
+        }
+
+        const { data, error } = await query;
+        if (!error && data && data.length > 0) {
+          return data.map((e: any) => ({
+            id: e.id,
+            reference_number: e.reference_number,
+            buyer_id: e.buyer_id,
+            company_id: e.buyer?.company_name,
+            destination_country: e.destination_country,
+            message: e.message,
+            preferred_shipping_method: e.preferred_shipping_method,
+            status: e.enquiry_status,
+            internal_notes: e.internal_notes,
+            quotation_file_url: e.quotation_file_url,
+            created_at: e.created_at,
+            updated_at: e.updated_at,
+            buyer: e.buyer ? { ...e.buyer, status: e.buyer.buyer_status || e.buyer.status } : undefined,
+            items: (e.items || []).map((it: any) => ({
+              id: it.id,
+              enquiry_id: it.enquiry_id,
+              product_id: it.product_id,
+              requested_color: it.requested_color,
+              requested_size: it.requested_size,
+              requested_quantity: it.quantity,
+              target_price_note: it.target_price_note,
+              product: it.product ? {
+                ...it.product,
+                sku: it.product.product_code || it.product.sku,
+                title: it.product.product_name || it.product.title,
+              } : undefined,
+            })),
+          }));
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getEnquiries fallback:', err);
+      }
+    }
+
     let result = [...this.enquiries];
     if (params?.buyerId) {
       result = result.filter((e) => e.buyer_id === params.buyerId);
@@ -263,7 +733,6 @@ class DataStore {
       result = result.filter((e) => e.status === params.status);
     }
 
-    // Attach buyer & company & items with product data
     return result.map((enq) => {
       const buyer = this.profiles.find((p) => p.id === enq.buyer_id);
       const company = enq.company_id
@@ -273,16 +742,71 @@ class DataStore {
         ...item,
         product: this.products.find((p) => p.id === item.product_id),
       }));
-      return {
-        ...enq,
-        buyer,
-        company,
-        items,
-      };
+      return { ...enq, buyer, company, items };
     });
   }
 
   async getEnquiryById(id: string): Promise<Enquiry | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        let query = client
+          .from('enquiries')
+          .select(`
+            *,
+            buyer:profiles(*),
+            items:enquiry_items(
+              *,
+              product:products(*)
+            )
+          `);
+
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+        if (isUuid) {
+          query = query.eq('id', id);
+        } else {
+          query = query.eq('reference_number', id);
+        }
+
+        const { data, error } = await query.maybeSingle();
+
+        if (!error && data) {
+          return {
+            id: data.id,
+            reference_number: data.reference_number,
+            buyer_id: data.buyer_id,
+            company_id: data.buyer?.company_name,
+            destination_country: data.destination_country,
+            message: data.message,
+            preferred_shipping_method: data.preferred_shipping_method,
+            status: data.enquiry_status,
+            internal_notes: data.internal_notes,
+            quotation_file_url: data.quotation_file_url,
+            created_at: data.created_at,
+            updated_at: data.updated_at,
+            buyer: data.buyer ? { ...data.buyer, status: data.buyer.buyer_status || data.buyer.status } : undefined,
+            items: (data.items || []).map((it: any) => ({
+              id: it.id,
+              enquiry_id: it.enquiry_id,
+              product_id: it.product_id,
+              requested_color: it.requested_color || it.colour,
+              requested_size: it.requested_size || it.size,
+              requested_quantity: it.quantity || it.requested_quantity || 50,
+              target_price_note: it.target_price_note,
+              product: it.product ? {
+                ...it.product,
+                sku: it.product.product_code || it.product.sku,
+                title: it.product.product_name || it.product.title,
+                images: it.product.images || [],
+              } : undefined,
+            })),
+          };
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getEnquiryById fallback:', err);
+      }
+    }
+
     const enq = this.enquiries.find((e) => e.id === id || e.reference_number === id);
     if (!enq) return null;
     const buyer = this.profiles.find((p) => p.id === enq.buyer_id);
@@ -312,10 +836,10 @@ class DataStore {
   }): Promise<Enquiry> {
     const count = this.enquiries.length + 1;
     const refNum = `RFQ-${new Date().getFullYear()}-${count.toString().padStart(4, '0')}`;
-    const enqId = 'enq-' + Math.random().toString(36).substring(2, 9);
+    const enqId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'enq-' + Math.random().toString(36).substring(2, 9);
 
     const items = data.items.map((i, idx) => ({
-      id: `item-${enqId}-${idx + 1}`,
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `item-${enqId}-${idx + 1}`,
       enquiry_id: enqId,
       product_id: i.productId,
       requested_color: i.requestedColor,
@@ -339,8 +863,43 @@ class DataStore {
       items,
     };
 
-    this.enquiries.unshift(newEnquiry);
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        await client.from('enquiries').insert({
+          id: newEnquiry.id,
+          reference_number: newEnquiry.reference_number,
+          buyer_id: newEnquiry.buyer_id,
+          destination_country: newEnquiry.destination_country,
+          message: newEnquiry.message,
+          preferred_shipping_method: newEnquiry.preferred_shipping_method,
+          enquiry_status: 'new',
+        });
 
+        await client.from('enquiry_items').insert(
+          items.map((it) => ({
+            enquiry_id: newEnquiry.id,
+            product_id: it.product_id,
+            requested_color: it.requested_color,
+            requested_size: it.requested_size,
+            quantity: it.requested_quantity,
+            target_price_note: it.target_price_note,
+          }))
+        );
+
+        // Also record in RFQs table
+        await client.from('rfqs').insert({
+          buyer_id: newEnquiry.buyer_id,
+          enquiry_id: newEnquiry.id,
+          rfq_number: refNum,
+          request_status: 'submitted',
+        });
+      } catch (err) {
+        console.warn('[DataStore] Supabase createEnquiry fallback:', err);
+      }
+    }
+
+    this.enquiries.unshift(newEnquiry);
     await this.logAdminActivity(data.buyerId, 'SUBMIT_ENQUIRY', refNum, {
       items_count: items.length,
       destination: data.destinationCountry,
@@ -355,6 +914,34 @@ class DataStore {
     internalNotes?: string,
     quotationFileUrl?: string
   ): Promise<Enquiry | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const payload: Record<string, any> = {
+          enquiry_status: status,
+          updated_at: new Date().toISOString(),
+        };
+        if (internalNotes) payload.internal_notes = internalNotes;
+        if (quotationFileUrl) payload.quotation_file_url = quotationFileUrl;
+
+        await client
+          .from('enquiries')
+          .update(payload)
+          .or(`id.eq.${id},reference_number.eq.${id}`);
+
+        const updated = await this.getEnquiryById(id);
+        if (updated) {
+          await this.logAdminActivity('admin-user-1', 'UPDATE_ENQUIRY_STATUS', updated.reference_number, {
+            status,
+            notes: internalNotes,
+          });
+          return updated;
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase updateEnquiryStatus fallback:', err);
+      }
+    }
+
     const index = this.enquiries.findIndex((e) => e.id === id);
     if (index === -1) return null;
 
@@ -371,50 +958,101 @@ class DataStore {
     return { ...this.enquiries[index] };
   }
 
-  // =================== FAVORITES / WISHLIST ===================
-  async getBuyerFavorites(buyerId: string): Promise<Product[]> {
-    const productIds = this.favorites
-      .filter((f) => f.buyer_id === buyerId)
-      .map((f) => f.product_id);
-    return this.products.filter((p) => productIds.includes(p.id));
-  }
-
-  async toggleBuyerFavorite(buyerId: string, productId: string): Promise<boolean> {
-    const index = this.favorites.findIndex(
-      (f) => f.buyer_id === buyerId && f.product_id === productId
-    );
-    if (index > -1) {
-      this.favorites.splice(index, 1);
-      return false; // removed
-    } else {
-      this.favorites.push({
-        id: 'fav-' + Math.random().toString(36).substring(2, 9),
-        buyer_id: buyerId,
-        product_id: productId,
-        created_at: new Date().toISOString(),
-      });
-      return true; // added
-    }
-  }
-
   // =================== CATALOGUE UPLOADS & JOBS ===================
   async getUploads(): Promise<CatalogueUpload[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('catalogues')
+          .select(`
+            *,
+            jobs:catalogue_jobs(*)
+          `)
+          .order('created_at', { ascending: false });
+
+        if (!error && data && data.length > 0) {
+          return data.map((c: any) => ({
+            id: c.id,
+            admin_id: c.uploaded_by || 'admin-user-1',
+            original_filename: c.title,
+            file_type: 'application/pdf',
+            file_size: Number(c.file_size || 0),
+            storage_path: c.original_file_path,
+            status: c.processing_status,
+            total_items_detected: c.total_pages || 0,
+            notes: c.notes,
+            created_at: c.created_at,
+          }));
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getUploads fallback:', err);
+      }
+    }
+
     return [...this.uploads].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
   }
 
   async createUpload(data: Omit<CatalogueUpload, 'id' | 'created_at'>): Promise<CatalogueUpload> {
+    const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'upl-' + Math.random().toString(36).substring(2, 9);
     const upload: CatalogueUpload = {
       ...data,
-      id: 'upl-' + Math.random().toString(36).substring(2, 9),
+      id,
       created_at: new Date().toISOString(),
     };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        await client.from('catalogues').insert({
+          id,
+          title: data.original_filename,
+          original_file_path: data.storage_path,
+          file_size: data.file_size,
+          processing_status: data.status,
+          notes: data.notes,
+        });
+        await client.from('catalogue_jobs').insert({
+          catalogue_id: id,
+          job_status: data.status === 'processing' ? 'running' : data.status,
+          progress: data.status === 'completed' ? 100 : 10,
+        });
+      } catch (err) {
+        console.warn('[DataStore] Supabase createUpload fallback:', err);
+      }
+    }
+
     this.uploads.unshift(upload);
     return upload;
   }
 
   async updateUpload(id: string, updates: Partial<CatalogueUpload>): Promise<CatalogueUpload | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const payload: Record<string, any> = {};
+        if (updates.status) payload.processing_status = updates.status;
+        if (updates.storage_path) payload.original_file_path = updates.storage_path;
+        if (updates.total_items_detected !== undefined) payload.total_pages = updates.total_items_detected;
+
+        if (Object.keys(payload).length > 0) {
+          await client.from('catalogues').update(payload).eq('id', id);
+        }
+
+        if (updates.status) {
+          await client.from('catalogue_jobs').update({
+            job_status: updates.status === 'processing' ? 'running' : updates.status,
+            progress: updates.status === 'completed' ? 100 : updates.status === 'failed' ? 0 : 50,
+            completed_at: updates.status === 'completed' || updates.status === 'failed' ? new Date().toISOString() : null,
+          }).eq('catalogue_id', id);
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase updateUpload fallback:', err);
+      }
+    }
+
     const index = this.uploads.findIndex((u) => u.id === id);
     if (index === -1) return null;
     this.uploads[index] = { ...this.uploads[index], ...updates };
@@ -432,6 +1070,29 @@ class DataStore {
   }
 
   async getAdminActivityLogs(): Promise<AdminActivityLog[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('admin_activity_logs')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (!error && data && data.length > 0) {
+          return data.map((l: any) => ({
+            id: l.id,
+            admin_id: l.admin_id || 'system',
+            action_type: l.action,
+            target_resource: `${l.entity_type}:${l.entity_id}`,
+            details: l.details,
+            created_at: l.created_at,
+          }));
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getAdminActivityLogs fallback:', err);
+      }
+    }
+
     return [...this.activityLogs].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
@@ -443,8 +1104,24 @@ class DataStore {
     targetResource: string,
     details?: Record<string, any>
   ): Promise<void> {
+    const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'log-' + Math.random().toString(36).substring(2, 9);
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        await client.from('admin_activity_logs').insert({
+          action: actionType,
+          entity_type: targetResource,
+          entity_id: targetResource,
+          details: details || {},
+        });
+      } catch (err) {
+        // Fallback
+      }
+    }
+
     this.activityLogs.unshift({
-      id: 'log-' + Math.random().toString(36).substring(2, 9),
+      id,
       admin_id: adminId,
       action_type: actionType,
       target_resource: targetResource,
@@ -454,10 +1131,9 @@ class DataStore {
   }
 }
 
-// Singleton global in memory instance
-const globalStore = (global as any).__iqueen_data_store || new DataStore();
+const globalStore = (global as any).__iqueen_data_store || new HybridDataStore();
 if (process.env.NODE_ENV !== 'production') {
   (global as any).__iqueen_data_store = globalStore;
 }
 
-export const dataStore = globalStore as DataStore;
+export const dataStore = globalStore as HybridDataStore;

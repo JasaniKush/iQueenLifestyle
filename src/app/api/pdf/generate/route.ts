@@ -1,13 +1,26 @@
 import { NextResponse } from 'next/server';
 import { dataStore } from '@/lib/data-store';
+import { verifyRequest, safeError } from '@/lib/server-auth';
 import { generateBrandedCataloguePdf } from '@/lib/pdf-generator';
 
+/**
+ * POST /api/pdf/generate — Admin only.
+ * Generates a branded catalogue PDF for the given product IDs.
+ */
 export async function POST(request: Request) {
   try {
-    const { productIds, collectionSlug, title, subtitle } = await request.json();
+    const auth = await verifyRequest(request);
+    if (!auth.isAdmin) {
+      return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
+    }
+
+    const body = await request.json().catch(() => null);
+    if (!body) return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
+
+    const { productIds, collectionSlug, title, subtitle } = body;
 
     let products = [];
-    if (productIds && productIds.length > 0) {
+    if (Array.isArray(productIds) && productIds.length > 0) {
       for (const id of productIds) {
         const p = await dataStore.getProductById(id);
         if (p) products.push(p);
@@ -17,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     if (products.length === 0) {
-      return NextResponse.json({ error: 'No products selected for catalogue' }, { status: 400 });
+      return NextResponse.json({ error: 'No products selected for catalogue.' }, { status: 400 });
     }
 
     const settings = await dataStore.getSiteSettings();
@@ -39,8 +52,8 @@ export async function POST(request: Request) {
         'Content-Disposition': `attachment; filename="iQueen_Lifestyle_Catalogue_${Date.now()}.pdf"`,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('PDF generation error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 }

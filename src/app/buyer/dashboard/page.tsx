@@ -59,9 +59,9 @@ export default function BuyerDashboardPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
       {/* Buyer Welcome Header */}
-      <div className="p-8 rounded-xl bg-charcoal-950 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-charcoal-800 shadow-luxury">
+      <div className="p-5 sm:p-8 rounded-xl bg-charcoal-950 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6 border border-charcoal-800 shadow-luxury">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-bold tracking-widest3 uppercase text-gold-400 font-mono">
@@ -72,7 +72,7 @@ export default function BuyerDashboardPage() {
             </span>
           </div>
 
-          <h1 className="font-serif text-3xl font-bold">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold">
             Welcome, {user?.full_name}
           </h1>
 
@@ -106,8 +106,8 @@ export default function BuyerDashboardPage() {
       </div>
 
       {/* Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className="p-6 rounded-lg bg-white border border-charcoal-200 space-y-1 shadow-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        <div className="p-4 sm:p-6 rounded-lg bg-white border border-charcoal-200 space-y-1 shadow-xs">
           <div className="text-[10px] uppercase font-bold text-charcoal-500 tracking-wider">
             Active RFQ Enquiries
           </div>
@@ -119,7 +119,7 @@ export default function BuyerDashboardPage() {
           </div>
         </div>
 
-        <div className="p-6 rounded-lg bg-white border border-charcoal-200 space-y-1 shadow-xs">
+        <div className="p-4 sm:p-6 rounded-lg bg-white border border-charcoal-200 space-y-1 shadow-xs">
           <div className="text-[10px] uppercase font-bold text-charcoal-500 tracking-wider">
             Catalogue Status
           </div>
@@ -131,21 +131,30 @@ export default function BuyerDashboardPage() {
           </div>
         </div>
 
-        <div className="p-6 rounded-lg bg-white border border-charcoal-200 space-y-1 shadow-xs">
+        <div className="p-4 sm:p-6 rounded-lg bg-white border border-charcoal-200 space-y-1 shadow-xs">
           <div className="text-[10px] uppercase font-bold text-charcoal-500 tracking-wider">
-            Dedicated Merchandiser
+            Dedicated Merchandiser Desk
           </div>
           <div className="font-serif text-xl font-bold text-charcoal-900">
-            Vikram Singhania
+            iQueen Export Desk
           </div>
-          <div className="text-[11px] text-gold-700">
-            +91 98200 12345 (Direct WhatsApp)
+          <div className="text-[11px]">
+            <a
+              href="https://wa.me/919601193420"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:underline inline-flex items-center gap-1.5 text-emerald-700 font-semibold"
+              title="Chat with Merchandiser on WhatsApp"
+            >
+              <span>+91 96011 93420</span>
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-mono font-normal">WhatsApp</span>
+            </a>
           </div>
         </div>
       </div>
 
       {/* Recent RFQ Enquiries Table */}
-      <div className="bg-white rounded-xl border border-charcoal-200 overflow-hidden shadow-xs space-y-4 p-6">
+      <div className="bg-white rounded-xl border border-charcoal-200 overflow-hidden shadow-xs space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-serif text-2xl font-bold text-charcoal-900">

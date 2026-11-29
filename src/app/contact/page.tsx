@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, MessageSquare, CheckCircle, Clock, Globe } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, MessageSquare, CheckCircle, Clock, Globe, Instagram, Facebook } from 'lucide-react';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -22,17 +22,17 @@ export default function ContactPage() {
 
   const getDirectWhatsAppLink = () => {
     const text = `Hello iQueen Lifestyle Export Desk. I would like to inquire about your Western wear manufacturing capacity and schedule an export quotation consultation.`;
-    return `https://wa.me/919820012345?text=${encodeURIComponent(text)}`;
+    return `https://wa.me/919601193420?text=${encodeURIComponent(text)}`;
   };
 
   return (
-    <div className="space-y-16 pb-20">
+    <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-20">
       {/* Header */}
-      <section className="bg-charcoal-950 text-white py-16 border-b border-charcoal-800 text-center space-y-3">
+      <section className="bg-charcoal-950 text-white py-10 sm:py-16 border-b border-charcoal-800 text-center space-y-3 px-4">
         <span className="text-[10px] font-bold tracking-widest3 uppercase text-gold-400">
           International Trade Desk
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl font-bold">
+        <h1 className="font-serif text-3xl sm:text-5xl font-bold">
           Connect with Our Export Directors
         </h1>
         <p className="max-w-xl mx-auto text-xs sm:text-sm text-charcoal-300 font-light">
@@ -50,7 +50,7 @@ export default function ContactPage() {
                 Manufacturing Headquarters
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-charcoal-900">
-                Mumbai Export Facility
+                Surat Export &amp; Production Facility
               </h2>
               <p className="text-xs text-charcoal-600 leading-relaxed">
                 Direct factory inspections and client sample showroom appointments can be scheduled Monday through Saturday.
@@ -61,8 +61,16 @@ export default function ContactPage() {
               <div className="p-4 rounded-lg bg-champagne-50/50 border border-charcoal-200 flex items-start gap-3">
                 <MapPin className="w-5 h-5 text-gold-600 flex-shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block text-charcoal-900 font-semibold mb-0.5">Factory & Export Office:</strong>
-                  Plot 42, Apparel Export Zone, Phase II, SEEPZ Complex, Andheri East, Mumbai - 400096, Maharashtra, India.
+                  <strong className="block text-charcoal-900 font-semibold mb-0.5">Factory &amp; Export Office:</strong>
+                  <a
+                    href="https://maps.google.com/?q=U-+22-23,+Upper+Floor,+Kuberji+World,+Surat+-+Kadodara+Rd,+Saroli,+Surat,+Gujarat+395010"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-gold-700 transition block text-charcoal-800 underline underline-offset-2"
+                    title="Open address in Google Maps"
+                  >
+                    U- 22-23, Upper Floor, Kuberji World, Surat - Kadodara Rd, Saroli, Surat, Gujarat 395010
+                  </a>
                 </div>
               </div>
 
@@ -70,15 +78,37 @@ export default function ContactPage() {
                 <Mail className="w-5 h-5 text-gold-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-charcoal-900 font-semibold mb-0.5">Wholesale Procurement Email:</strong>
-                  wholesale@iqueenlifestyle.com / export@iqueenlifestyle.com
+                  <a
+                    href="mailto:export@iqueenlifestyle.com"
+                    className="hover:text-gold-700 transition font-mono font-medium underline underline-offset-2"
+                  >
+                    export@iqueenlifestyle.com
+                  </a>
                 </div>
               </div>
 
               <div className="p-4 rounded-lg bg-champagne-50/50 border border-charcoal-200 flex items-start gap-3">
                 <Phone className="w-5 h-5 text-gold-600 flex-shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block text-charcoal-900 font-semibold mb-0.5">Direct Desk & WhatsApp:</strong>
-                  +91 98200 12345 (GMT +5:30)
+                  <strong className="block text-charcoal-900 font-semibold mb-0.5">Direct Desk &amp; WhatsApp:</strong>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href="tel:+919601193420"
+                      className="hover:text-gold-700 transition font-mono font-medium underline underline-offset-2"
+                    >
+                      +91 96011 93420
+                    </a>
+                    <span className="text-charcoal-400">•</span>
+                    <a
+                      href="https://wa.me/919601193420"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-700 hover:text-emerald-800 font-semibold transition underline underline-offset-2"
+                    >
+                      WhatsApp Direct
+                    </a>
+                    <span className="text-charcoal-500">(GMT +5:30)</span>
+                  </div>
                 </div>
               </div>
 
@@ -91,7 +121,7 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <div className="pt-2">
+            <div className="pt-2 space-y-3">
               <a
                 href={getDirectWhatsAppLink()}
                 target="_blank"
@@ -99,13 +129,34 @@ export default function ContactPage() {
                 className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs tracking-wider uppercase rounded transition flex items-center justify-center gap-2 shadow-sm"
               >
                 <MessageSquare className="w-4 h-4" />
-                Direct WhatsApp Export Inquiry
+                Direct WhatsApp Export Inquiry (+91 96011 93420)
               </a>
+
+              <div className="grid grid-cols-2 gap-3">
+                <a
+                  href="https://www.instagram.com/iqueen_lifestyle_/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 bg-champagne-50/70 hover:bg-champagne-100 border border-charcoal-200 rounded text-xs font-semibold text-charcoal-800 hover:text-gold-700 transition flex items-center justify-center gap-2"
+                >
+                  <Instagram className="w-4 h-4 text-gold-600" />
+                  <span>Instagram</span>
+                </a>
+                <a
+                  href="https://www.facebook.com/share/1CUZkWNRPB/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 bg-champagne-50/70 hover:bg-champagne-100 border border-charcoal-200 rounded text-xs font-semibold text-charcoal-800 hover:text-gold-700 transition flex items-center justify-center gap-2"
+                >
+                  <Facebook className="w-4 h-4 text-gold-600" />
+                  <span>Facebook</span>
+                </a>
+              </div>
             </div>
           </div>
 
           {/* Inquiry Form */}
-          <div className="lg:col-span-7 bg-white p-8 rounded-xl border border-charcoal-200 shadow-luxury">
+          <div className="lg:col-span-7 bg-white p-5 sm:p-8 rounded-xl border border-charcoal-200 shadow-luxury">
             {submitted ? (
               <div className="py-12 text-center space-y-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
@@ -251,6 +302,41 @@ export default function ContactPage() {
                 </button>
               </form>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Google Maps Location Section */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-xl overflow-hidden border border-charcoal-200 shadow-luxury bg-white">
+          <div className="p-5 border-b border-charcoal-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-champagne-50/40">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-gold-700">Official Factory &amp; Office Location</span>
+              <h3 className="font-serif text-lg font-bold text-charcoal-900">iQueen Lifestyle — Kuberji World, Surat</h3>
+              <p className="text-xs text-charcoal-500 mt-0.5">U- 22-23, Upper Floor, Kuberji World, Surat - Kadodara Rd, Saroli, Surat, Gujarat 395010</p>
+            </div>
+            <a
+              href="https://maps.google.com/?q=U-+22-23,+Upper+Floor,+Kuberji+World,+Surat+-+Kadodara+Rd,+Saroli,+Surat,+Gujarat+395010"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 bg-charcoal-900 hover:bg-gold-600 text-white rounded text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap self-start sm:self-auto cursor-pointer"
+              title="Open full map in Google Maps"
+            >
+              <MapPin className="w-3.5 h-3.5 text-gold-400" />
+              <span>Open in Google Maps</span>
+            </a>
+          </div>
+          <div className="h-80 sm:h-96 w-full relative bg-charcoal-100">
+            <iframe
+              title="iQueen Lifestyle Official Business Location"
+              src="https://maps.google.com/maps?q=Kuberji+World,+Surat+-+Kadodara+Rd,+Saroli,+Surat,+Gujarat+395010&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              width="100%"
+              height="100%"
+              style={{ border: 0 }}
+              allowFullScreen={false}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
           </div>
         </div>
       </div>
