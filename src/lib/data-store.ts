@@ -43,6 +43,14 @@ class HybridDataStore {
     },
   ];
 
+  // Short-TTL read cache (30s) to avoid repeated Supabase roundtrips across page navigations
+  private productsCache = new Map<string, { data: Product[]; expiresAt: number }>();
+  private readonly PRODUCTS_CACHE_TTL_MS = 30_000;
+
+  private invalidateProductsCache() {
+    this.productsCache.clear();
+  }
+
   // =================== PRODUCTS ===================
   async getProducts(params?: {
     status?: ProductStatus | 'all';
@@ -51,6 +59,12 @@ class HybridDataStore {
     collectionSlug?: string;
     featured?: boolean;
   }): Promise<Product[]> {
+    const cacheKey = JSON.stringify(params || {});
+    const cached = this.productsCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+
     if (isSupabaseConfigured()) {
       try {
         const client = getServiceSupabase();
@@ -76,7 +90,7 @@ class HybridDataStore {
 
         const { data, error } = await query.order('created_at', { ascending: false });
         if (!error && data && data.length > 0) {
-          return data.map((p: any) => ({
+          const mapped = data.map((p: any) => ({
             id: p.id,
             sku: p.product_code || p.sku,
             title: p.product_name || p.title,
@@ -126,6 +140,11 @@ class HybridDataStore {
                 created_at: p.created_at,
               })),
           }));
+          this.productsCache.set(cacheKey, {
+            data: mapped,
+            expiresAt: Date.now() + this.PRODUCTS_CACHE_TTL_MS,
+          });
+          return mapped;
         }
       } catch (err) {
         console.warn('[DataStore] Supabase query fallback to in-memory cache:', err);
@@ -297,6 +316,7 @@ class HybridDataStore {
     }
 
     this.products.unshift(newProduct);
+    this.invalidateProductsCache();
     await this.logAdminActivity('admin-user-1', 'CREATE_PRODUCT', newProduct.sku, { title: newProduct.title });
     return newProduct;
   }
@@ -312,6 +332,17 @@ class HybridDataStore {
           payload.status = updates.status;
           payload.publishing_status = updates.status === 'published' ? 'published' : (updates.status === 'archived' ? 'archived' : 'draft');
           payload.review_status = updates.status === 'published' ? 'reviewed' : 'pending_review';
+        }
+
+        if (updates.variants) {
+          payload.ai_metadata = {
+            ...(updates.ai_metadata || payload.ai_metadata || {}),
+            variants: updates.variants,
+          };
+          const uniqueSizes = Array.from(new Set(updates.variants.map((v) => v.size).filter(Boolean)));
+          const uniqueColors = Array.from(new Set(updates.variants.map((v) => v.color_name).filter(Boolean)));
+          if (uniqueSizes.length > 0) payload.available_sizes = uniqueSizes;
+          if (uniqueColors.length > 0) payload.colour = uniqueColors.join(', ');
         }
 
         // Strip non-column objects
@@ -340,6 +371,7 @@ class HybridDataStore {
         }
 
         await this.logAdminActivity('admin-user-1', 'UPDATE_PRODUCT', updates.sku || id, updates);
+        this.invalidateProductsCache();
         const updated = await this.getProductById(id);
         if (updated) return updated;
       } catch (err) {
@@ -366,6 +398,7 @@ class HybridDataStore {
         await client.from('product_images').delete().eq('product_id', id);
         const { error } = await client.from('products').delete().eq('id', id);
         if (!error) {
+          this.invalidateProductsCache();
           await this.logAdminActivity('admin-user-1', 'DELETE_PRODUCT', id, { id });
           return true;
         }

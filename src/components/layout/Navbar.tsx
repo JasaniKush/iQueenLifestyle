@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useRfq } from '@/lib/rfq-context';
@@ -69,18 +70,15 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center justify-between h-16 lg:h-20 gap-4">
             {/* Logo */}
             <div className="flex items-center shrink-0">
-              <Link href="/" className="group flex flex-col items-start">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-serif text-2xl sm:text-3xl tracking-widest font-bold text-charcoal-900 group-hover:text-gold-600 transition">
-                    iQUEEN
-                  </span>
-                  <span className="text-[10px] tracking-widest uppercase font-mono font-semibold px-1.5 py-0.5 rounded bg-gold-100 text-gold-800 border border-gold-300 leading-none">
-                    B2B
-                  </span>
-                </div>
-                <span className="text-[8px] sm:text-[9px] tracking-widest3 uppercase text-gold-700 font-semibold -mt-0.5">
-                  Fashion Beyond Borders.
-                </span>
+              <Link href="/" className="group flex items-center">
+                <Image
+                  src="/iqueen-header-logo-light-removebg-preview.png"
+                  alt="iQueen Lifestyle — Fashion Export Global"
+                  width={875}
+                  height={285}
+                  priority
+                  className="h-10 sm:h-11 lg:h-12 w-auto object-contain transition-opacity group-hover:opacity-90"
+                />
               </Link>
             </div>
 
@@ -266,14 +264,15 @@ export const Navbar: React.FC = () => {
               {/* Drawer Top Header */}
               <div>
                 <div className="p-4 border-b border-charcoal-100 flex items-center justify-between bg-champagne-50/50">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-serif text-xl tracking-widest font-bold text-charcoal-900">
-                      iQUEEN
-                    </span>
-                    <span className="text-[9px] uppercase font-mono font-semibold px-1 py-0.5 rounded bg-gold-100 text-gold-800 border border-gold-300">
-                      B2B
-                    </span>
-                  </div>
+                  <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center">
+                    <Image
+                      src="/iqueen-header-logo-light-removebg-preview.png"
+                      alt="iQueen Lifestyle"
+                      width={875}
+                      height={285}
+                      className="h-9 w-auto object-contain"
+                    />
+                  </Link>
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}

@@ -1,10 +1,26 @@
 import type { Metadata } from 'next';
+import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import { RfqProvider } from '@/lib/rfq-context';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { GlobalRfqDrawer } from '@/components/rfq/GlobalRfqDrawer';
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-playfair',
+  display: 'swap',
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://iqueenlifestyle.com'),
@@ -29,6 +45,14 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://iqueenlifestyle.com',
   },
+  icons: {
+    icon: [
+      { url: '/icon.png', type: 'image/png' },
+      { url: '/favicon.ico' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: '/icon.png',
+  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
@@ -39,10 +63,10 @@ export const metadata: Metadata = {
       'Direct manufacturer & bulk exporter of contemporary women’s Western wear. Combined Cart MOQ: 100 Pcs. Worldwide FOB/CIF delivery.',
     images: [
       {
-        url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200&auto=format&fit=crop',
+        url: '/og-logo.png',
         width: 1200,
         height: 630,
-        alt: 'iQueen Lifestyle Wholesale Fashion',
+        alt: 'iQueen Lifestyle — Fashion Export Global',
       },
     ],
   },
@@ -51,7 +75,7 @@ export const metadata: Metadata = {
     title: 'iQueen Lifestyle — B2B Women Western Wear Manufacturer & Exporter',
     description:
       'Direct manufacturer & bulk exporter of contemporary women’s Western wear. Combined Cart MOQ: 100 Pcs.',
-    images: ['https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200&auto=format&fit=crop'],
+    images: ['/og-logo.png'],
   },
   robots: {
     index: true,
@@ -72,7 +96,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${cormorant.variable} ${plusJakarta.variable}`}>
       <body className="min-h-screen flex flex-col bg-white text-charcoal-900 selection:bg-gold-500 selection:text-white">
         <AuthProvider>
           <RfqProvider>
