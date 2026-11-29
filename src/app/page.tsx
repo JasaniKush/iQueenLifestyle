@@ -15,11 +15,15 @@ import {
   Package,
 } from 'lucide-react';
 
+export const revalidate = 60;
+
 export default async function HomePage() {
-  const publishedProducts = await dataStore.getProducts({ status: 'published' });
+  const [publishedProducts, initialCollections] = await Promise.all([
+    dataStore.getProducts({ status: 'published' }),
+    dataStore.getCollections(),
+  ]);
   const featured = publishedProducts.filter((p) => p.is_featured);
   const featuredProducts = featured.length > 0 ? featured : publishedProducts.slice(0, 4);
-  const initialCollections = await dataStore.getCollections();
 
   return (
     <div className="space-y-14 sm:space-y-20 lg:space-y-24 pb-16 sm:pb-20 overflow-x-hidden">

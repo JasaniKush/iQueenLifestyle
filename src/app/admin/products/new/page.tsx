@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AdminNav } from '@/components/layout/AdminNav';
-import { ArrowLeft, Save, Plus, Trash2, CheckCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, X, Plus } from 'lucide-react';
 
 export default function NewProductPage() {
   const router = useRouter();
+
+  // ── Core form fields ────────────────────────────────────────────────────
   const [formData, setFormData] = useState({
     sku: `IQL-W26-${Math.floor(1000 + Math.random() * 9000)}`,
     title: '',
@@ -25,21 +27,62 @@ export default function NewProductPage() {
     waist_measurements: 'S: 68cm | M: 72cm | L: 76cm',
     hip_measurements: 'S: 96cm | M: 100cm | L: 104cm',
     measurement_unit: 'cm' as const,
-    status: 'published' as const,
+    status: 'published' as 'published' | 'draft' | 'pending_review',
     is_featured: false,
     imageUrl: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?q=80&w=1000',
-    colors: 'Emerald Noir, Champagne Gold',
-    sizes: 'XS, S, M, L, XL',
   });
+
+  // ── Colour chip state ───────────────────────────────────────────────────
+  const [colorList, setColorList] = useState<string[]>(['Emerald Noir', 'Champagne Gold']);
+  const [newColor, setNewColor] = useState('');
+  const [editingColor, setEditingColor] = useState<string | null>(null);
+  const [editingColorValue, setEditingColorValue] = useState('');
+
+  // ── Size chip state ─────────────────────────────────────────────────────
+  const [sizeList, setSizeList] = useState<string[]>(['XS', 'S', 'M', 'L', 'XL']);
+  const [newSize, setNewSize] = useState('');
+  const [editingSize, setEditingSize] = useState<string | null>(null);
+  const [editingSizeValue, setEditingSizeValue] = useState('');
 
   const [saving, setSaving] = useState(false);
 
+  // ── Colour helpers ──────────────────────────────────────────────────────
+  const handleAddColor = () => {
+    const v = newColor.trim();
+    if (v && !colorList.includes(v)) setColorList((p) => [...p, v]);
+    setNewColor('');
+  };
+  const handleRenameColor = (original: string) => {
+    const v = editingColorValue.trim();
+    if (v && v !== original) {
+      setColorList((p) => p.map((c) => (c === original ? v : c)));
+    }
+    setEditingColor(null);
+    setEditingColorValue('');
+  };
+  const handleRemoveColor = (c: string) => setColorList((p) => p.filter((x) => x !== c));
+
+  // ── Size helpers ────────────────────────────────────────────────────────
+  const handleAddSize = () => {
+    const v = newSize.trim();
+    if (v && !sizeList.includes(v)) setSizeList((p) => [...p, v]);
+    setNewSize('');
+  };
+  const handleRenameSize = (original: string) => {
+    const v = editingSizeValue.trim();
+    if (v && v !== original) {
+      setSizeList((p) => p.map((s) => (s === original ? v : s)));
+    }
+    setEditingSize(null);
+    setEditingSizeValue('');
+  };
+  const handleRemoveSize = (s: string) => setSizeList((p) => p.filter((x) => x !== s));
+
+  // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setSaving(true);
-      const colorList = formData.colors.split(',').map((c) => c.trim()).filter(Boolean);
-      const sizeList = formData.sizes.split(',').map((s) => s.trim()).filter(Boolean);
 
       const variants = colorList.flatMap((c) =>
         sizeList.map((s) => ({
@@ -96,8 +139,8 @@ export default function NewProductPage() {
         alert('Product created successfully!');
         router.push('/admin/products');
       }
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Unknown error');
     } finally {
       setSaving(false);
     }
@@ -125,6 +168,8 @@ export default function NewProductPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl border border-charcoal-200 shadow-luxury space-y-6">
+
+          {/* SKU + Title */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-charcoal-800 mb-1">
@@ -154,6 +199,7 @@ export default function NewProductPage() {
             </div>
           </div>
 
+          {/* Category + Subcategory + Status */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-charcoal-800 mb-1">
@@ -166,10 +212,10 @@ export default function NewProductPage() {
               >
                 <option value="Dresses">Dresses</option>
                 <option value="Co-ord Sets">Co-ord Sets</option>
-                <option value="Tops & Blouses">Tops & Blouses</option>
+                <option value="Tops &amp; Blouses">Tops &amp; Blouses</option>
                 <option value="Jumpsuits">Jumpsuits</option>
                 <option value="Outerwear">Outerwear</option>
-                <option value="Skirts & Trousers">Skirts & Trousers</option>
+                <option value="Skirts &amp; Trousers">Skirts &amp; Trousers</option>
               </select>
             </div>
 
@@ -181,7 +227,7 @@ export default function NewProductPage() {
                 type="text"
                 value={formData.subcategory}
                 onChange={(e) => setFormData({ ...formData, subcategory: e.target.value })}
-                placeholder="e.g. Cocktail & Evening"
+                placeholder="e.g. Cocktail &amp; Evening"
                 className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
               />
             </div>
@@ -192,7 +238,7 @@ export default function NewProductPage() {
               </label>
               <select
                 value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
+                onChange={(e) => setFormData({ ...formData, status: e.target.value as 'published' | 'draft' | 'pending_review' })}
                 className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none bg-white font-semibold"
               >
                 <option value="published">Published (Live to Approved Buyers)</option>
@@ -202,9 +248,10 @@ export default function NewProductPage() {
             </div>
           </div>
 
+          {/* Description */}
           <div>
             <label className="block text-xs font-semibold text-charcoal-800 mb-1">
-              Description & Tech Pack Notes *
+              Description &amp; Tech Pack Notes *
             </label>
             <textarea
               rows={3}
@@ -216,10 +263,11 @@ export default function NewProductPage() {
             />
           </div>
 
+          {/* Fabric + Image URL */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-charcoal-800 mb-1">
-                Fabric & GSM *
+                Fabric &amp; GSM *
               </label>
               <input
                 type="text"
@@ -245,6 +293,7 @@ export default function NewProductPage() {
             </div>
           </div>
 
+          {/* Neckline + Sleeve + Garment Length */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-charcoal-800 mb-1">
@@ -286,39 +335,164 @@ export default function NewProductPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-charcoal-800 mb-1">
-                Color Options (Comma-separated)
-              </label>
-              <input
-                type="text"
-                value={formData.colors}
-                onChange={(e) => setFormData({ ...formData, colors: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500"
-              />
+          {/* ── COLOUR CHIPS ──────────────────────────────────────────────── */}
+          <div>
+            <label className="block text-xs font-semibold text-charcoal-800 mb-2">
+              Available Colours
+            </label>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {colorList.map((c) =>
+                editingColor === c ? (
+                  <div key={c} className="flex items-center gap-1">
+                    <input
+                      autoFocus
+                      value={editingColorValue}
+                      onChange={(e) => setEditingColorValue(e.target.value)}
+                      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                        if (e.key === 'Enter') { e.preventDefault(); handleRenameColor(c); }
+                        if (e.key === 'Escape') { setEditingColor(null); setEditingColorValue(''); }
+                      }}
+                      className="px-2 py-1 text-xs border border-gold-500 rounded focus:outline-none w-36"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRenameColor(c)}
+                      className="text-[10px] px-2 py-1 bg-gold-600 text-white rounded hover:bg-gold-700"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setEditingColor(null); setEditingColorValue(''); }}
+                      className="text-[10px] px-1.5 py-1 border border-charcoal-300 rounded hover:bg-charcoal-100"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <span
+                    key={c}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-charcoal-100 border border-charcoal-300 rounded-full text-xs font-medium text-charcoal-800 cursor-pointer hover:bg-gold-50 hover:border-gold-400 transition"
+                    onClick={() => { setEditingColor(c); setEditingColorValue(c); }}
+                    title="Click to edit"
+                  >
+                    {c}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); handleRemoveColor(c); }}
+                      className="ml-0.5 text-charcoal-500 hover:text-red-600 transition"
+                      aria-label={`Remove colour ${c}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )
+              )}
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-charcoal-800 mb-1">
-                Size Range (Comma-separated)
-              </label>
+            <div className="flex gap-2">
               <input
                 type="text"
-                value={formData.sizes}
-                onChange={(e) => setFormData({ ...formData, sizes: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500"
+                value={newColor}
+                onChange={(e) => setNewColor(e.target.value)}
+                onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key === 'Enter') { e.preventDefault(); handleAddColor(); }
+                }}
+                placeholder="New colour name…"
+                className="flex-1 px-3 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={handleAddColor}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-charcoal-900 text-white rounded hover:bg-gold-600 transition"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add
+              </button>
             </div>
           </div>
 
+          {/* ── SIZE CHIPS ────────────────────────────────────────────────── */}
+          <div>
+            <label className="block text-xs font-semibold text-charcoal-800 mb-2">
+              Available Sizes
+            </label>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {sizeList.map((s) =>
+                editingSize === s ? (
+                  <div key={s} className="flex items-center gap-1">
+                    <input
+                      autoFocus
+                      value={editingSizeValue}
+                      onChange={(e) => setEditingSizeValue(e.target.value)}
+                      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                        if (e.key === 'Enter') { e.preventDefault(); handleRenameSize(s); }
+                        if (e.key === 'Escape') { setEditingSize(null); setEditingSizeValue(''); }
+                      }}
+                      className="px-2 py-1 text-xs border border-gold-500 rounded focus:outline-none w-24"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRenameSize(s)}
+                      className="text-[10px] px-2 py-1 bg-gold-600 text-white rounded hover:bg-gold-700"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setEditingSize(null); setEditingSizeValue(''); }}
+                      className="text-[10px] px-1.5 py-1 border border-charcoal-300 rounded hover:bg-charcoal-100"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <span
+                    key={s}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-charcoal-100 border border-charcoal-300 rounded-full text-xs font-medium text-charcoal-800 cursor-pointer hover:bg-gold-50 hover:border-gold-400 transition"
+                    onClick={() => { setEditingSize(s); setEditingSizeValue(s); }}
+                    title="Click to edit"
+                  >
+                    {s}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); handleRemoveSize(s); }}
+                      className="ml-0.5 text-charcoal-500 hover:text-red-600 transition"
+                      aria-label={`Remove size ${s}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )
+              )}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newSize}
+                onChange={(e) => setNewSize(e.target.value)}
+                onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key === 'Enter') { e.preventDefault(); handleAddSize(); }
+                }}
+                placeholder="New size…  e.g. XXL"
+                className="flex-1 px-3 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleAddSize}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-charcoal-900 text-white rounded hover:bg-gold-600 transition"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add
+              </button>
+            </div>
+          </div>
+
+          {/* Submit */}
           <button
             type="submit"
             disabled={saving}
             className="w-full py-3 bg-charcoal-900 hover:bg-gold-600 text-white font-bold text-xs uppercase tracking-widest rounded transition flex items-center justify-center gap-2 shadow-sm"
           >
             <CheckCircle className="w-4 h-4" />
-            <span>Create & Save Garment Style</span>
+            <span>Create &amp; Save Garment Style</span>
           </button>
         </form>
       </div>

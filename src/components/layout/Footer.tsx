@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Mail, Phone, MapPin, Globe, Award, ShieldCheck, Truck, ArrowRight, Instagram, Facebook } from 'lucide-react';
 
 export const Footer: React.FC = () => {
@@ -73,14 +74,15 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* Brand Info & Summary */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="font-serif text-3xl font-bold tracking-widest text-white">
-                iQUEEN
-              </span>
-              <span className="text-[10px] tracking-widest font-mono font-semibold px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/30">
-                LIFESTYLE
-              </span>
-            </div>
+            <Link href="/" className="inline-block">
+              <Image
+                src="/iqueen-footer-logo-dark-removebg-preview.png"
+                alt="iQueen Lifestyle — Fashion Export Global"
+                width={892}
+                height={280}
+                className="h-14 sm:h-16 w-auto object-contain"
+              />
+            </Link>
             <p className="text-xs tracking-widest uppercase font-semibold text-gold-400">
               Fashion Beyond Borders.
             </p>

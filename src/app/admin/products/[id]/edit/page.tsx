@@ -21,6 +21,8 @@ import {
   Save,
   UploadCloud,
   Loader2,
+  Pencil,
+  X,
 } from 'lucide-react';
 
 export default function ProductReviewEditPage() {
@@ -35,6 +37,10 @@ export default function ProductReviewEditPage() {
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newColor, setNewColor] = useState('');
   const [newSize, setNewSize] = useState('');
+  const [editingColor, setEditingColor] = useState<string | null>(null);
+  const [editingColorValue, setEditingColorValue] = useState('');
+  const [editingSize, setEditingSize] = useState<string | null>(null);
+  const [editingSizeValue, setEditingSizeValue] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState<string | null>(null);
 
@@ -98,6 +104,85 @@ export default function ProductReviewEditPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const rebuildVariants = (colors: string[], sizes: string[]) => {
+    if (!product) return;
+    const safeColors = colors.length > 0 ? colors : ['Standard'];
+    const safeSizes = sizes.length > 0 ? sizes : ['Free Size'];
+    const variants = safeColors.flatMap((c) =>
+      safeSizes.map((s) => ({
+        id: `var-${product.id}-${c}-${s}-${Date.now()}`,
+        product_id: product.id,
+        color_name: c,
+        size: s,
+        sku_variant: `${product.sku}-${c.slice(0, 3).toUpperCase()}-${s}`,
+        moq: 50,
+        in_stock: true,
+        created_at: new Date().toISOString(),
+      }))
+    );
+    setProduct({ ...product, variants });
+  };
+
+  const getUniqueColors = (): string[] =>
+    Array.from(new Set((product?.variants || []).map((v) => v.color_name).filter(Boolean)));
+
+  const getUniqueSizes = (): string[] =>
+    Array.from(new Set((product?.variants || []).map((v) => v.size).filter(Boolean)));
+
+  const handleAddColor = () => {
+    const trimmed = newColor.trim();
+    if (!trimmed || !product) return;
+    const colors = getUniqueColors();
+    if (!colors.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      rebuildVariants([...colors, trimmed], getUniqueSizes());
+    }
+    setNewColor('');
+  };
+
+  const handleRenameColor = (oldColor: string) => {
+    const trimmed = editingColorValue.trim();
+    if (!trimmed || !product) {
+      setEditingColor(null);
+      return;
+    }
+    const colors = getUniqueColors().map((c) => (c === oldColor ? trimmed : c));
+    rebuildVariants(Array.from(new Set(colors)), getUniqueSizes());
+    setEditingColor(null);
+  };
+
+  const handleRemoveColor = (colorToRemove: string) => {
+    if (!product) return;
+    const colors = getUniqueColors().filter((c) => c !== colorToRemove);
+    rebuildVariants(colors, getUniqueSizes());
+  };
+
+  const handleAddSize = (sizeToAdd?: string) => {
+    const trimmed = (sizeToAdd ?? newSize).trim();
+    if (!trimmed || !product) return;
+    const sizes = getUniqueSizes();
+    if (!sizes.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+      rebuildVariants(getUniqueColors(), [...sizes, trimmed]);
+    }
+    if (!sizeToAdd) setNewSize('');
+  };
+
+  const handleRenameSize = (oldSize: string) => {
+    const trimmed = editingSizeValue.trim();
+    if (!trimmed || !product) {
+      setEditingSize(null);
+      return;
+    }
+    const sizes = getUniqueSizes().map((s) => (s === oldSize ? trimmed : s));
+    rebuildVariants(getUniqueColors(), Array.from(new Set(sizes)));
+    setEditingSize(null);
+  };
+
+  const handleRemoveSize = (sizeToRemove: string) => {
+    if (!product) return;
+    const sizes = getUniqueSizes().filter((s) => s !== sizeToRemove);
+    rebuildVariants(getUniqueColors(), sizes);
   };
 
   const handleAddImage = () => {
@@ -352,8 +437,9 @@ export default function ProductReviewEditPage() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleRemoveImage(idx)}
-                    className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-600 text-white rounded-full flex items-center justify-center text-[10px] opacity-0 group-hover/thumb:opacity-100 transition"
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center text-xs opacity-90 sm:opacity-0 sm:group-hover/thumb:opacity-100 transition shadow"
                     title="Remove photo"
                   >
                     &times;
@@ -631,41 +717,164 @@ export default function ProductReviewEditPage() {
               </div>
             </div>
 
-            {/* Colors & Sizes Chips */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-semibold text-charcoal-800 block mb-1">
-                  Available Colors
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {Array.from(new Set(product.variants?.map((v) => v.color_name) || [])).map(
-                    (col) => (
+            {/* Colors & Sizes Management (Add, Edit, Remove) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+
+              {/* ── COLOURS ─────────────────────────────────────────────── */}
+              <div className="p-3.5 rounded-lg border border-gold-300 bg-champagne-50/40 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-charcoal-800">
+                    Available Colours
+                  </label>
+                  <span className="text-[10px] text-gold-700 font-semibold flex items-center gap-1">
+                    <Pencil className="w-3 h-3" /> click chip to edit
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 min-h-[2rem]">
+                  {getUniqueColors().length === 0 && (
+                    <span className="text-[11px] text-charcoal-400 italic">No colours yet — add one below</span>
+                  )}
+                  {getUniqueColors().map((col) =>
+                    editingColor === col ? (
+                      <div key={col} className="inline-flex items-center gap-1 bg-white border-2 border-gold-500 rounded-full px-2 py-0.5 shadow-sm">
+                        <input
+                          type="text"
+                          value={editingColorValue}
+                          onChange={(e) => setEditingColorValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); handleRenameColor(col); }
+                            else if (e.key === 'Escape') { setEditingColor(null); }
+                          }}
+                          autoFocus
+                          className="w-28 text-xs text-charcoal-900 focus:outline-none bg-transparent"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRenameColor(col)}
+                          className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 px-1 whitespace-nowrap"
+                        >
+                          ✓ Save
+                        </button>
+                        <button type="button" onClick={() => setEditingColor(null)}>
+                          <X className="w-3 h-3 text-charcoal-400 hover:text-red-500" />
+                        </button>
+                      </div>
+                    ) : (
                       <span
                         key={col}
-                        className="px-2.5 py-1 rounded bg-champagne-50 border border-charcoal-200 text-charcoal-800 text-xs font-medium"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-charcoal-300 hover:border-gold-500 hover:bg-gold-50 text-charcoal-800 text-xs font-medium cursor-pointer transition group/chip"
+                        onClick={() => { setEditingColor(col); setEditingColorValue(col); }}
+                        title="Click to rename"
                       >
+                        <Pencil className="w-2.5 h-2.5 text-charcoal-400 group-hover/chip:text-gold-600 transition" />
                         {col}
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleRemoveColor(col); }}
+                          className="ml-0.5 text-charcoal-400 hover:text-red-600 transition"
+                          title="Remove"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
                       </span>
                     )
                   )}
                 </div>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newColor}
+                    onChange={(e) => setNewColor(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddColor(); } }}
+                    placeholder="e.g. Midnight Navy, Rose Gold…"
+                    className="flex-1 px-2.5 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddColor}
+                    className="px-3 py-1.5 bg-charcoal-900 hover:bg-gold-600 text-white text-xs font-semibold rounded transition inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add
+                  </button>
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-charcoal-800 block mb-1">
-                  Available Sizes
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {Array.from(new Set(product.variants?.map((v) => v.size) || [])).map(
-                    (sz) => (
+              {/* ── SIZES ───────────────────────────────────────────────── */}
+              <div className="p-3.5 rounded-lg border border-charcoal-300 bg-charcoal-50/50 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-charcoal-800">
+                    Available Sizes
+                  </label>
+                  <span className="text-[10px] text-gold-700 font-semibold flex items-center gap-1">
+                    <Pencil className="w-3 h-3" /> click chip to edit
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 min-h-[2rem]">
+                  {getUniqueSizes().length === 0 && (
+                    <span className="text-[11px] text-charcoal-400 italic">No sizes yet — add one below</span>
+                  )}
+                  {getUniqueSizes().map((sz) =>
+                    editingSize === sz ? (
+                      <div key={sz} className="inline-flex items-center gap-1 bg-white border-2 border-gold-500 rounded-full px-2 py-0.5 shadow-sm">
+                        <input
+                          type="text"
+                          value={editingSizeValue}
+                          onChange={(e) => setEditingSizeValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); handleRenameSize(sz); }
+                            else if (e.key === 'Escape') { setEditingSize(null); }
+                          }}
+                          autoFocus
+                          className="w-16 text-xs text-charcoal-900 focus:outline-none bg-transparent"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRenameSize(sz)}
+                          className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 px-1"
+                        >
+                          ✓ Save
+                        </button>
+                        <button type="button" onClick={() => setEditingSize(null)}>
+                          <X className="w-3 h-3 text-charcoal-400 hover:text-red-500" />
+                        </button>
+                      </div>
+                    ) : (
                       <span
                         key={sz}
-                        className="px-2.5 py-1 rounded bg-charcoal-100 border border-charcoal-200 text-charcoal-800 text-xs font-medium"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-charcoal-300 hover:border-gold-500 hover:bg-gold-50 text-charcoal-800 text-xs font-medium cursor-pointer transition group/chip"
+                        onClick={() => { setEditingSize(sz); setEditingSizeValue(sz); }}
+                        title="Click to rename"
                       >
+                        <Pencil className="w-2.5 h-2.5 text-charcoal-400 group-hover/chip:text-gold-600 transition" />
                         {sz}
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleRemoveSize(sz); }}
+                          className="ml-0.5 text-charcoal-400 hover:text-red-600 transition"
+                          title="Remove"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
                       </span>
                     )
                   )}
+                </div>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newSize}
+                    onChange={(e) => setNewSize(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddSize(); } }}
+                    placeholder="e.g. XS, S, M, L, XL, XXL…"
+                    className="flex-1 px-2.5 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleAddSize()}
+                    className="px-3 py-1.5 bg-charcoal-900 hover:bg-gold-600 text-white text-xs font-semibold rounded transition inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add
+                  </button>
                 </div>
               </div>
             </div>
