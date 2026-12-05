@@ -3,8 +3,15 @@
 import React, { useState, KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { AdminNav } from '@/components/layout/AdminNav';
-import { ArrowLeft, CheckCircle, X, Plus } from 'lucide-react';
+import { ArrowLeft, CheckCircle, X, Plus, UploadCloud, Loader2, GripVertical, AlertTriangle } from 'lucide-react';
+
+interface UploadedProductImage {
+  id: string;
+  image_url: string;
+  filename: string;
+}
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -23,14 +30,17 @@ export default function NewProductPage() {
     sleeve_length: '',
     garment_length: '',
     fit_type: 'Regular Tailored',
-    bust_measurements: 'S: 88cm | M: 92cm | L: 96cm',
-    waist_measurements: 'S: 68cm | M: 72cm | L: 76cm',
-    hip_measurements: 'S: 96cm | M: 100cm | L: 104cm',
-    measurement_unit: 'cm' as const,
     status: 'published' as 'published' | 'draft' | 'pending_review',
     is_featured: false,
-    imageUrl: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?q=80&w=1000',
   });
+
+  // ── Uploaded images state (index 0 is always Primary) ───────────────────
+  const [uploadedImages, setUploadedImages] = useState<UploadedProductImage[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null);
+  const [fileDragActive, setFileDragActive] = useState(false);
+  const [dragImageIdx, setDragImageIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
   // ── Colour chip state ───────────────────────────────────────────────────
   const [colorList, setColorList] = useState<string[]>(['Emerald Noir', 'Champagne Gold']);
@@ -78,9 +88,68 @@ export default function NewProductPage() {
   };
   const handleRemoveSize = (s: string) => setSizeList((p) => p.filter((x) => x !== s));
 
+  // ── Image upload & cursor drag-to-reorder ───────────────────────────────
+  const handleUploadFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingImages(true);
+    setImageUploadError(null);
+    const newEntries: UploadedProductImage[] = [];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const fd = new FormData();
+        fd.append('image', f);
+
+        const res = await fetch('/api/products/upload-image', {
+          method: 'POST',
+          headers: { 'x-user-email': 'admin@iqueenlifestyle.com' },
+          body: fd,
+        });
+        const data = await res.json();
+        if (res.ok && data.publicUrl) {
+          newEntries.push({
+            id: `img-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            image_url: data.publicUrl,
+            filename: f.name,
+          });
+        } else {
+          setImageUploadError(data.error || `Failed to upload "${f.name}".`);
+        }
+      }
+
+      if (newEntries.length > 0) {
+        setUploadedImages((prev) => [...prev, ...newEntries]);
+      }
+    } catch (err: unknown) {
+      setImageUploadError(err instanceof Error ? err.message : 'Image upload failed');
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleReorderImages = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    setUploadedImages((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  };
+
+  const handleRemoveUploadedImage = (index: number) => {
+    setUploadedImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadedImages.length === 0) {
+      alert('Please upload at least one product image.');
+      return;
+    }
+
     try {
       setSaving(true);
 
@@ -116,21 +185,17 @@ export default function NewProductPage() {
           sleeve_length: formData.sleeve_length,
           garment_length: formData.garment_length,
           fit_type: formData.fit_type,
-          bust_measurements: formData.bust_measurements,
-          waist_measurements: formData.waist_measurements,
-          hip_measurements: formData.hip_measurements,
-          measurement_unit: formData.measurement_unit,
+          measurement_unit: 'cm',
           status: formData.status,
           is_featured: formData.is_featured,
-          images: [
-            {
-              id: `img-${Date.now()}`,
-              product_id: '',
-              image_url: formData.imageUrl,
-              is_primary: true,
-              display_order: 1,
-            },
-          ],
+          images: uploadedImages.map((img, idx) => ({
+            id: img.id,
+            product_id: '',
+            image_url: img.image_url,
+            is_primary: idx === 0,
+            display_order: idx + 1,
+            alt_text: `${formData.title} — view ${idx + 1}`,
+          })),
           variants,
         }),
       });
@@ -138,6 +203,9 @@ export default function NewProductPage() {
       if (res.ok) {
         alert('Product created successfully!');
         router.push('/admin/products');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.error || 'Failed to create product.');
       }
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Unknown error');
@@ -263,34 +331,154 @@ export default function NewProductPage() {
             />
           </div>
 
-          {/* Fabric + Image URL */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-charcoal-800 mb-1">
-                Fabric &amp; GSM *
+          {/* Fabric */}
+          <div>
+            <label className="block text-xs font-semibold text-charcoal-800 mb-1">
+              Fabric *
+            </label>
+            <input
+              type="text"
+              required
+              value={formData.fabric}
+              onChange={(e) => setFormData({ ...formData, fabric: e.target.value })}
+              placeholder="e.g. 100% Linen"
+              className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
+            />
+          </div>
+
+          {/* Product Images Upload + Cursor Drag-and-Drop Reorder */}
+          <div className="p-4 rounded-xl border border-charcoal-200 bg-charcoal-50/40 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-semibold text-charcoal-800">
+                Product Photos * ({uploadedImages.length} uploaded)
               </label>
-              <input
-                type="text"
-                required
-                value={formData.fabric}
-                onChange={(e) => setFormData({ ...formData, fabric: e.target.value })}
-                placeholder="e.g. 100% Linen (210 GSM)"
-                className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
-              />
+              <span className="text-[10px] text-gold-700 font-semibold">
+                1st image is Primary • Drag thumbnails with cursor to reorder
+              </span>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-charcoal-800 mb-1">
-                Primary Image URL *
-              </label>
+            <label
+              onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setFileDragActive(true); }}
+              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setFileDragActive(true); }}
+              onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setFileDragActive(false); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setFileDragActive(false);
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                  handleUploadFiles(e.dataTransfer.files);
+                }
+              }}
+              className={`flex flex-col items-center justify-center gap-1.5 px-4 py-6 border-2 border-dashed rounded-lg cursor-pointer transition text-center ${
+                fileDragActive
+                  ? 'border-gold-500 bg-gold-50 text-gold-800'
+                  : uploadingImages
+                  ? 'border-gold-300 bg-gold-50/70 text-gold-700'
+                  : 'border-charcoal-300 hover:border-gold-400 bg-white text-charcoal-700'
+              }`}
+            >
+              {uploadingImages ? (
+                <>
+                  <Loader2 className="w-6 h-6 animate-spin text-gold-600" />
+                  <span className="text-xs font-semibold">Uploading images...</span>
+                </>
+              ) : (
+                <>
+                  <UploadCloud className="w-7 h-7 text-gold-600" />
+                  <span className="text-xs font-semibold">
+                    Click to upload or drag &amp; drop product images (JPG, PNG, WebP)
+                  </span>
+                  <span className="text-[10px] text-charcoal-500">
+                    Select multiple photos at once — the 1st photo automatically becomes Primary
+                  </span>
+                </>
+              )}
               <input
-                type="text"
-                required
-                value={formData.imageUrl}
-                onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
+                type="file"
+                multiple
+                accept=".jpg,.jpeg,.png,.webp"
+                disabled={uploadingImages}
+                onChange={(e) => {
+                  handleUploadFiles(e.target.files);
+                  e.target.value = '';
+                }}
+                className="hidden"
               />
-            </div>
+            </label>
+
+            {imageUploadError && (
+              <div className="text-[11px] text-red-700 flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{imageUploadError}</span>
+              </div>
+            )}
+
+            {uploadedImages.length > 0 && (
+              <div className="flex flex-wrap gap-3 pt-1">
+                {uploadedImages.map((img, idx) => (
+                  <div
+                    key={img.id}
+                    draggable
+                    onDragStart={(e) => {
+                      setDragImageIdx(idx);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', String(idx));
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dragOverIdx !== idx) setDragOverIdx(idx);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverIdx === idx) setDragOverIdx(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragImageIdx !== null && dragImageIdx !== idx) {
+                        handleReorderImages(dragImageIdx, idx);
+                      }
+                      setDragImageIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragImageIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    className={`relative w-24 h-32 rounded-lg border-2 overflow-hidden bg-white select-none cursor-grab active:cursor-grabbing transition ${
+                      idx === 0
+                        ? 'border-gold-500 ring-2 ring-gold-200'
+                        : 'border-charcoal-200 hover:border-gold-400'
+                    } ${dragOverIdx === idx && dragImageIdx !== idx ? 'scale-105 ring-2 ring-gold-500 border-gold-500' : ''} ${
+                      dragImageIdx === idx ? 'opacity-50' : ''
+                    }`}
+                    title="Drag with your cursor to reorder images"
+                  >
+                    <Image
+                      src={img.image_url}
+                      alt={img.filename || `Upload ${idx + 1}`}
+                      fill
+                      sizes="96px"
+                      className="object-cover pointer-events-none"
+                    />
+                    <div className="absolute top-1 left-1 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-charcoal-950/80 text-[9px] font-bold text-white pointer-events-none">
+                      <GripVertical className="w-2.5 h-2.5 text-gold-300" />
+                      <span>{idx === 0 ? 'Primary' : `#${idx + 1}`}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveUploadedImage(idx);
+                      }}
+                      className="absolute top-1 right-1 w-5 h-5 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center shadow cursor-pointer"
+                      title="Remove photo"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Neckline + Sleeve + Garment Length */}

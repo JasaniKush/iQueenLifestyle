@@ -153,11 +153,7 @@ export async function generateBrandedCataloguePdf(options: GeneratePdfOptions): 
       ['Garment Silhouette / Fit', `${p.fit_type || 'Regular Tailored'} (${p.garment_length || 'Standard'})`],
       ['Available Colors', (p.variants?.map((v) => v.color_name).filter(Boolean) || ['Standard Assortment']).filter((v, idx, arr) => arr.indexOf(v) === idx).join(', ')],
       ['Standard Size Scale', (p.variants?.map((v) => v.size).filter(Boolean) || ['XS, S, M, L, XL']).filter((v, idx, arr) => arr.indexOf(v) === idx).join(', ')],
-      ['Bust Measurements', p.bust_measurements || 'Graded standard export specifications'],
-      ['Waist Measurements', p.waist_measurements || 'Graded standard export specifications'],
-      ['Hip Measurements', p.hip_measurements || 'Graded standard export specifications'],
-      ['Measurement Standard', `Metric (${p.measurement_unit || 'cm'}) / Graded tolerance ±1cm`],
-      ['Standard MOQ', `${p.variants?.[0]?.moq || settings.min_order_quantity_default} units per style/color`],
+      ['Standard MOQ', `${p.variants?.[0]?.moq || settings.min_order_quantity_default} units combined cart MOQ`],
     ];
 
     autoTable(doc, {

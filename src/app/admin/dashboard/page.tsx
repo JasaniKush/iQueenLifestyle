@@ -119,7 +119,7 @@ export default function AdminDashboardPage() {
                     <span>AI Review Queue</span>
                   </div>
                   <p className="text-xs text-charcoal-700">
-                    <strong>{pendingAiReviews}</strong> extracted garment draft(s) awaiting validation and missing measurement verification.
+                    <strong>{pendingAiReviews}</strong> extracted garment draft(s) awaiting review and approval.
                   </p>
                 </div>
                 <Link

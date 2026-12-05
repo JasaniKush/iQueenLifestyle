@@ -1,22 +1,24 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { initialCollections, initialProducts } from '@/lib/sample-data';
-import { ArrowLeft, ArrowRight, Lock, CheckCircle2 } from 'lucide-react';
+import { dataStore } from '@/lib/data-store';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { notFound } from 'next/navigation';
 
-export default function SingleCollectionPage({
+export const dynamic = 'force-dynamic';
+
+export default async function SingleCollectionPage({
   params,
 }: {
   params: { slug: string };
 }) {
-  const collection = initialCollections.find((c) => c.slug === params.slug);
+  const collection = await dataStore.getCollectionBySlug(params.slug);
   if (!collection) {
     notFound();
   }
 
-  // Related products
-  const products = initialProducts.slice(0, 4);
+  const publishedProducts = await dataStore.getProducts({ status: 'published' });
+  const products = publishedProducts.slice(0, 4);
 
   return (
     <div className="space-y-12 pb-20">
@@ -97,7 +99,7 @@ export default function SingleCollectionPage({
 
                 <div className="pt-2 border-t border-charcoal-100 flex items-center justify-between">
                   <span className="text-[11px] text-charcoal-600 font-medium">
-                    MOQ: {prod.variants?.[0]?.moq || 50} pcs
+                    Cart MOQ: 100 pcs
                   </span>
                   <Link
                     href={`/catalogue/${prod.id}`}

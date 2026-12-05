@@ -779,13 +779,6 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
       fields.fabric = makeField(fabric, fabric ? 'direct_extraction' : 'missing');
       if (!fabric) warnings.push('Fabric composition missing from spreadsheet row. Enter before publishing.');
 
-      fields.bust_measurements = makeField(bust, bust ? 'direct_extraction' : 'missing');
-      fields.waist_measurements = makeField(waist, waist ? 'direct_extraction' : 'missing');
-      fields.hip_measurements = makeField(hip, hip ? 'direct_extraction' : 'missing');
-      if (!bust || !waist || !hip) {
-        warnings.push('One or more measurements (Bust/Waist/Hip) missing from spreadsheet. Enter before publishing.');
-      }
-
       // Validate image URL — only use if it's a real URL, not a placeholder
       const isValidImageUrl =
         imageUrl &&
@@ -946,36 +939,9 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
     fields.garment_length = makeVisionField(parsed.garment_length, 'Garment Length');
     fields.fit_type = makeVisionField(parsed.fit_type, 'Fit Type');
 
-    // Measurements — NEVER invent them
-    const bust = typeof parsed.bust_measurements === 'string' ? parsed.bust_measurements.trim() : '';
-    const waist = typeof parsed.waist_measurements === 'string' ? parsed.waist_measurements.trim() : '';
-    const hip = typeof parsed.hip_measurements === 'string' ? parsed.hip_measurements.trim() : '';
-
-    fields.bust_measurements = {
-      value: bust,
-      confidence: bust ? 0.75 : 0.0,
-      source: bust ? 'direct_extraction' : 'missing',
-      is_verified: false,
-    };
-    fields.waist_measurements = {
-      value: waist,
-      confidence: waist ? 0.75 : 0.0,
-      source: waist ? 'direct_extraction' : 'missing',
-      is_verified: false,
-    };
-    fields.hip_measurements = {
-      value: hip,
-      confidence: hip ? 0.75 : 0.0,
-      source: hip ? 'direct_extraction' : 'missing',
-      is_verified: false,
-    };
-
-    if (!bust || !waist || !hip) {
-      warnings.push(
-        'Garment measurements (Bust, Waist, Hip) are missing or not visible. ' +
-          'Enter exact size chart values before publishing.'
-      );
-    }
+    const bust = '';
+    const waist = '';
+    const hip = '';
 
     const colors = Array.isArray(parsed.colors)
       ? parsed.colors.map((c: any) => String(c).trim()).filter(Boolean)

@@ -72,9 +72,9 @@ export default function ProductDetailPage() {
         const initialColors = vColors.length > 0 ? vColors : ['Standard Production'];
         setSelectedSize(vSizes[0] || 'M');
 
-        // Initialize default quantity for first color
+        // Initialize default quantity for first color (starts from 1 piece)
         setColorQuantities({
-          [initialColors[0]]: 25,
+          [initialColors[0]]: 1,
         });
       }
     } catch (err) {
@@ -163,10 +163,10 @@ export default function ProductDetailPage() {
         product,
         color: firstColor,
         size: selectedSize || 'M',
-        quantity: 25,
+        quantity: 1,
         targetPriceNote,
       });
-      setColorQuantities({ [firstColor]: 25 });
+      setColorQuantities({ [firstColor]: 1 });
     }
 
     addItems(itemsToAdd);
@@ -293,7 +293,7 @@ export default function ProductDetailPage() {
               </span>
             </div>
             <p className="text-[11px] text-charcoal-600 leading-relaxed">
-              Order any quantity of this product (e.g. 20, 25, or 50 pcs). Combine with other styles, colours, and sizes to reach the 100-piece cart threshold.
+              Order any quantity of this product (from 1 pc upward). Combine with other styles, colours, and sizes to reach the 100-piece cart threshold.
             </p>
           </div>
 
@@ -358,7 +358,7 @@ export default function ProductDetailPage() {
                           type="checkbox"
                           checked={isSelected}
                           onChange={(e) => {
-                            handleColorQtyChange(color, e.target.checked ? (currentQty || 25) : 0);
+                            handleColorQtyChange(color, e.target.checked ? (currentQty || 1) : 0);
                           }}
                           className="w-4 h-4 rounded text-gold-600 focus:ring-gold-500 cursor-pointer"
                         />
@@ -367,7 +367,7 @@ export default function ProductDetailPage() {
                             {color}
                           </div>
                           <div className="text-[10px] text-charcoal-500">
-                            {isSelected ? `${currentQty} pcs selected` : 'Tap checkbox to add this colour'}
+                            {isSelected ? `${currentQty} pc${currentQty === 1 ? '' : 's'} selected` : 'Tap checkbox to add this colour'}
                           </div>
                         </div>
                       </div>
@@ -376,7 +376,7 @@ export default function ProductDetailPage() {
                       <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
                         {/* Quick Presets */}
                         <div className="flex items-center gap-1">
-                          {[10, 25, 50].map((preset) => (
+                          {[1, 10, 25, 50].map((preset) => (
                             <button
                               key={preset}
                               type="button"
@@ -392,11 +392,11 @@ export default function ProductDetailPage() {
                           ))}
                         </div>
 
-                        {/* Stepper with touch-friendly 44px buttons */}
+                        {/* Stepper with touch-friendly buttons (step by 1 piece) */}
                         <div className="flex items-center border border-charcoal-300 rounded-md overflow-hidden bg-white shadow-xs">
                           <button
                             type="button"
-                            onClick={() => handleColorQtyChange(color, Math.max(0, currentQty - 5))}
+                            onClick={() => handleColorQtyChange(color, Math.max(0, currentQty - 1))}
                             className="w-9 h-8 flex items-center justify-center text-charcoal-700 hover:bg-charcoal-100 text-sm font-bold cursor-pointer active:bg-charcoal-200"
                             aria-label={`Decrease ${color} quantity`}
                           >
@@ -415,7 +415,7 @@ export default function ProductDetailPage() {
                           />
                           <button
                             type="button"
-                            onClick={() => handleColorQtyChange(color, currentQty + 5)}
+                            onClick={() => handleColorQtyChange(color, currentQty + 1)}
                             className="w-9 h-8 flex items-center justify-center text-charcoal-700 hover:bg-charcoal-100 text-sm font-bold cursor-pointer active:bg-charcoal-200"
                             aria-label={`Increase ${color} quantity`}
                           >
@@ -474,8 +474,8 @@ export default function ProductDetailPage() {
                 <ShoppingBag className="w-4 h-4 text-gold-400" />
                 <span>
                   {totalSelectedForProduct > 0
-                    ? `Add to Wholesale Cart (${totalSelectedForProduct} pcs)`
-                    : 'Add 25 pcs to Cart'}
+                    ? `Add to Wholesale Cart (${totalSelectedForProduct} ${totalSelectedForProduct === 1 ? 'pc' : 'pcs'})`
+                    : 'Add 1 pc to Cart'}
                 </span>
               </button>
 
@@ -518,7 +518,7 @@ export default function ProductDetailPage() {
               <table className="w-full divide-y divide-charcoal-200">
                 <tbody className="divide-y divide-charcoal-100">
                   <tr className="bg-charcoal-50/50">
-                    <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700 w-2/5 sm:w-1/3">Fabric &amp; GSM</td>
+                    <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700 w-2/5 sm:w-1/3">Fabric</td>
                     <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">{product.fabric}</td>
                   </tr>
                   <tr>
@@ -541,59 +541,6 @@ export default function ProductDetailPage() {
                     <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Pattern &amp; Weave</td>
                     <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">{product.pattern || 'Solid'}</td>
                   </tr>
-
-                  {/* Measurements: Locked for unapproved, unlocked for approved */}
-                  {!isRestricted ? (
-                    <>
-                      <tr>
-                        <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Bust Measurements</td>
-                        <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">
-                          {product.bust_measurements || 'Graded export size scale (S to XL)'}
-                        </td>
-                      </tr>
-                      <tr className="bg-charcoal-50/50">
-                        <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Waist Measurements</td>
-                        <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">
-                          {product.waist_measurements || 'Graded export size scale'}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Hip Measurements</td>
-                        <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">
-                          {product.hip_measurements || 'Graded export size scale'}
-                        </td>
-                      </tr>
-                      <tr className="bg-charcoal-50/50">
-                        <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Grading Standard</td>
-                        <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">
-                          Metric ({product.measurement_unit}) / UK &amp; EU Standard Grade
-                        </td>
-                      </tr>
-                    </>
-                  ) : (
-                    <>
-                      <tr className="bg-amber-50/40">
-                        <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Exact Measurements</td>
-                        <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">
-                          <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 bg-amber-100/60 px-2 py-0.5 rounded font-medium">
-                            <Lock className="w-3.5 h-3.5 text-amber-600" />
-                            Grading Tables Restricted
-                          </span>
-                        </td>
-                      </tr>
-                      <tr className="bg-amber-50/20">
-                        <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Grading Access</td>
-                        <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">
-                          <Link
-                            href={`/register?redirect=${encodeURIComponent(`/catalogue/${product.id}`)}&reason=measurements`}
-                            className="text-[11px] font-semibold text-gold-700 hover:underline"
-                          >
-                            Apply as wholesale buyer to unlock &rarr;
-                          </Link>
-                        </td>
-                      </tr>
-                    </>
-                  )}
                 </tbody>
               </table>
             </div>

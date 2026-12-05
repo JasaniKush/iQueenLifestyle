@@ -1,10 +1,14 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { initialCollections } from '@/lib/sample-data';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { dataStore } from '@/lib/data-store';
+import { ArrowRight } from 'lucide-react';
 
-export default function CollectionsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function CollectionsPage() {
+  const collections = (await dataStore.getCollections()).filter((c) => c.is_published !== false);
+
   return (
     <div className="space-y-10 sm:space-y-16 pb-12 sm:pb-20">
       {/* Header */}
@@ -23,7 +27,7 @@ export default function CollectionsPage() {
       {/* Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
-          {initialCollections.map((col) => (
+          {collections.map((col) => (
             <div
               key={col.id}
               className="group bg-white rounded-xl overflow-hidden border border-charcoal-200 hover:border-gold-400 hover:shadow-luxury transition duration-300 flex flex-col"
