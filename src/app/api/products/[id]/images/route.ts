@@ -16,7 +16,7 @@ export const runtime = 'nodejs';
 
 // Validate magic bytes of uploaded image files
 async function validateImageMagicBytes(file: File): Promise<boolean> {
-  const headerBytes = await file.slice(0, 8).arrayBuffer();
+  const headerBytes = await file.slice(0, 12).arrayBuffer();
   const bytes = new Uint8Array(headerBytes);
   // JPEG: FF D8 FF
   if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return true;

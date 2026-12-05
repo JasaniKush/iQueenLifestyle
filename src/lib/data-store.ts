@@ -88,8 +88,10 @@ class HybridDataStore {
           );
         }
 
-        const { data, error } = await query.order('created_at', { ascending: false });
-        if (!error && data && data.length > 0) {
+        const { data, error } = await query
+          .order('created_at', { ascending: false })
+          .limit(5000);
+        if (!error && Array.isArray(data)) {
           const mapped = data.map((p: any) => ({
             id: p.id,
             sku: p.product_code || p.sku,
@@ -116,17 +118,19 @@ class HybridDataStore {
             admin_notes: p.admin_notes,
             created_at: p.created_at,
             updated_at: p.updated_at,
-            images: (p.images || []).map((img: any) => ({
-              id: img.id,
-              product_id: img.product_id,
-              image_url: img.image_url || img.storage_path,
-              storage_path: img.storage_path,
-              is_primary: img.is_primary,
-              display_order: img.display_order,
-              alt_text: img.alt_text,
-              source_upload_id: img.original_catalogue_id || img.source_upload_id,
-              page_number: img.source_page_number || img.page_number,
-            })),
+            images: (p.images || [])
+              .map((img: any) => ({
+                id: img.id,
+                product_id: img.product_id,
+                image_url: img.image_url || img.storage_path,
+                storage_path: img.storage_path,
+                is_primary: img.is_primary,
+                display_order: img.display_order ?? 1,
+                alt_text: img.alt_text,
+                source_upload_id: img.original_catalogue_id || img.source_upload_id,
+                page_number: img.source_page_number || img.page_number,
+              }))
+              .sort((a: any, b: any) => (a.display_order ?? 999) - (b.display_order ?? 999)),
             variants: (p.ai_metadata?.variants && Array.isArray(p.ai_metadata.variants))
               ? p.ai_metadata.variants
               : (p.available_sizes || ['S', 'M', 'L']).map((s: string, sIdx: number) => ({
@@ -200,14 +204,16 @@ class HybridDataStore {
             sku: data.product_code || data.sku,
             title: data.product_name || data.title,
             status: data.status || data.publishing_status,
-            images: (data.images || []).map((img: any) => ({
-              id: img.id,
-              product_id: img.product_id,
-              image_url: img.image_url || img.storage_path,
-              storage_path: img.storage_path,
-              is_primary: img.is_primary,
-              display_order: img.display_order,
-            })),
+            images: (data.images || [])
+              .map((img: any) => ({
+                id: img.id,
+                product_id: img.product_id,
+                image_url: img.image_url || img.storage_path,
+                storage_path: img.storage_path,
+                is_primary: img.is_primary,
+                display_order: img.display_order ?? 1,
+              }))
+              .sort((a: any, b: any) => (a.display_order ?? 999) - (b.display_order ?? 999)),
             variants: (data.ai_metadata?.variants && Array.isArray(data.ai_metadata.variants))
               ? data.ai_metadata.variants
               : [],
@@ -392,15 +398,14 @@ class HybridDataStore {
   }
 
   async deleteProduct(id: string): Promise<boolean> {
+    let deletedInSupabase = false;
     if (isSupabaseConfigured()) {
       try {
         const client = getServiceSupabase();
         await client.from('product_images').delete().eq('product_id', id);
         const { error } = await client.from('products').delete().eq('id', id);
         if (!error) {
-          this.invalidateProductsCache();
-          await this.logAdminActivity('admin-user-1', 'DELETE_PRODUCT', id, { id });
-          return true;
+          deletedInSupabase = true;
         }
       } catch (err) {
         console.warn('[DataStore] Supabase deleteProduct fallback:', err);
@@ -408,30 +413,271 @@ class HybridDataStore {
     }
 
     const index = this.products.findIndex((p) => p.id === id);
-    if (index === -1) return false;
-    const [deleted] = this.products.splice(index, 1);
-    await this.logAdminActivity('admin-user-1', 'DELETE_PRODUCT', deleted.sku, { id });
-    return true;
+    if (index !== -1) {
+      this.products.splice(index, 1);
+    }
+
+    this.invalidateProductsCache();
+    if (deletedInSupabase || index !== -1) {
+      await this.logAdminActivity('admin-user-1', 'DELETE_PRODUCT', id, { id });
+      return true;
+    }
+    return false;
+  }
+
+  async bulkDeleteProducts(ids: string[]): Promise<{ deletedCount: number }> {
+    const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+    if (uniqueIds.length === 0) return { deletedCount: 0 };
+
+    let deletedCount = 0;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const dbIds = uniqueIds.filter((id) => uuidRegex.test(id));
+        const chunkSize = 100;
+
+        for (let i = 0; i < dbIds.length; i += chunkSize) {
+          const chunk = dbIds.slice(i, i + chunkSize);
+          await client.from('product_images').delete().in('product_id', chunk);
+          const { error, count } = await client
+            .from('products')
+            .delete({ count: 'exact' })
+            .in('id', chunk);
+          if (!error) {
+            deletedCount += count ?? chunk.length;
+          } else {
+            console.warn('[DataStore] Supabase bulkDeleteProducts chunk error:', error);
+          }
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase bulkDeleteProducts fallback:', err);
+      }
+    }
+
+    const idSet = new Set(uniqueIds);
+    const beforeMem = this.products.length;
+    this.products = this.products.filter((p) => !idSet.has(p.id));
+    const memDeleted = beforeMem - this.products.length;
+
+    this.invalidateProductsCache();
+    const totalDeleted = Math.max(deletedCount, memDeleted);
+    await this.logAdminActivity('admin-user-1', 'BULK_DELETE_PRODUCTS', `${totalDeleted} styles`, {
+      requested: uniqueIds.length,
+      deleted: totalDeleted,
+    });
+
+    return { deletedCount: totalDeleted };
+  }
+
+  async bulkUpdateProductStatus(
+    ids: string[],
+    status: ProductStatus
+  ): Promise<{ updatedCount: number }> {
+    const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+    if (uniqueIds.length === 0) return { updatedCount: 0 };
+
+    let updatedCount = 0;
+    const pubStatus = status === 'published' ? 'published' : status === 'archived' ? 'archived' : 'draft';
+    const revStatus = status === 'published' ? 'reviewed' : 'pending_review';
+    const now = new Date().toISOString();
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const dbIds = uniqueIds.filter((id) => uuidRegex.test(id));
+        const chunkSize = 100;
+
+        for (let i = 0; i < dbIds.length; i += chunkSize) {
+          const chunk = dbIds.slice(i, i + chunkSize);
+          const { error, count } = await client
+            .from('products')
+            .update(
+              {
+                status,
+                publishing_status: pubStatus,
+                review_status: revStatus,
+                updated_at: now,
+              },
+              { count: 'exact' }
+            )
+            .in('id', chunk);
+          if (!error) {
+            updatedCount += count ?? chunk.length;
+          }
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase bulkUpdateProductStatus fallback:', err);
+      }
+    }
+
+    const idSet = new Set(uniqueIds);
+    let memUpdated = 0;
+    this.products = this.products.map((p) => {
+      if (idSet.has(p.id)) {
+        memUpdated++;
+        return { ...p, status, updated_at: now };
+      }
+      return p;
+    });
+
+    this.invalidateProductsCache();
+    const totalUpdated = Math.max(updatedCount, memUpdated);
+    await this.logAdminActivity('admin-user-1', 'BULK_UPDATE_STATUS', status, {
+      requested: uniqueIds.length,
+      updated: totalUpdated,
+    });
+
+    return { updatedCount: totalUpdated };
   }
 
   // =================== COLLECTIONS ===================
   async getCollections(): Promise<Collection[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('collections')
+          .select('*')
+          .order('display_order', { ascending: true });
+        if (!error && data && data.length > 0) {
+          return data as Collection[];
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getCollections fallback:', err);
+      }
+    }
     return [...this.collections].sort((a, b) => a.display_order - b.display_order);
   }
 
   async getCollectionBySlug(slug: string): Promise<Collection | null> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('collections')
+          .select('*')
+          .eq('slug', slug)
+          .maybeSingle();
+        if (!error && data) {
+          return data as Collection;
+        }
+      } catch (err) {
+        // Fallback
+      }
+    }
     const col = this.collections.find((c) => c.slug === slug);
     return col ? { ...col } : null;
   }
 
   async createCollection(data: Omit<Collection, 'id' | 'created_at'>): Promise<Collection> {
+    const id =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : 'col-' + Math.random().toString(36).substring(2, 9);
     const newCol: Collection = {
       ...data,
-      id: 'col-' + Math.random().toString(36).substring(2, 9),
+      id,
       created_at: new Date().toISOString(),
     };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data: inserted, error } = await client
+          .from('collections')
+          .insert({
+            id: newCol.id,
+            title: newCol.title,
+            slug: newCol.slug,
+            description: newCol.description || '',
+            cover_image_url: newCol.cover_image_url,
+            display_order: newCol.display_order ?? 0,
+            is_published: newCol.is_published ?? true,
+            season_year: newCol.season_year,
+          })
+          .select()
+          .single();
+        if (!error && inserted) {
+          this.collections.push(inserted as Collection);
+          return inserted as Collection;
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase createCollection fallback:', err);
+      }
+    }
+
     this.collections.push(newCol);
     return newCol;
+  }
+
+  async updateCollection(id: string, updates: Partial<Collection>): Promise<Collection | null> {
+    const now = new Date().toISOString();
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const payload: Record<string, any> = {
+          updated_at: now,
+        };
+        if (updates.title !== undefined) payload.title = updates.title;
+        if (updates.slug !== undefined) payload.slug = updates.slug;
+        if (updates.description !== undefined) payload.description = updates.description;
+        if (updates.cover_image_url !== undefined) payload.cover_image_url = updates.cover_image_url;
+        if (updates.display_order !== undefined) payload.display_order = updates.display_order;
+        if (updates.is_published !== undefined) payload.is_published = updates.is_published;
+        if (updates.season_year !== undefined) payload.season_year = updates.season_year;
+
+        if (uuidRegex.test(id)) {
+          const { data, error } = await client
+            .from('collections')
+            .update(payload)
+            .eq('id', id)
+            .select()
+            .maybeSingle();
+          if (!error && data) {
+            const idx = this.collections.findIndex((c) => c.id === id);
+            if (idx !== -1) this.collections[idx] = data as Collection;
+            return data as Collection;
+          }
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase updateCollection fallback:', err);
+      }
+    }
+
+    const index = this.collections.findIndex((c) => c.id === id);
+    if (index === -1) return null;
+    this.collections[index] = {
+      ...this.collections[index],
+      ...updates,
+    };
+    return { ...this.collections[index] };
+  }
+
+  async deleteCollection(id: string): Promise<boolean> {
+    let deletedInSupabase = false;
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (isSupabaseConfigured() && uuidRegex.test(id)) {
+      try {
+        const client = getServiceSupabase();
+        const { error } = await client.from('collections').delete().eq('id', id);
+        if (!error) deletedInSupabase = true;
+      } catch (err) {
+        console.warn('[DataStore] Supabase deleteCollection fallback:', err);
+      }
+    }
+
+    const index = this.collections.findIndex((c) => c.id === id);
+    if (index !== -1) {
+      this.collections.splice(index, 1);
+    }
+
+    return deletedInSupabase || index !== -1;
   }
 
   // =================== PROFILES & BUYERS ===================

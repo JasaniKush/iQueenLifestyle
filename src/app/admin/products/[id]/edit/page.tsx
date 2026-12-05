@@ -23,6 +23,7 @@ import {
   Loader2,
   Pencil,
   X,
+  GripVertical,
 } from 'lucide-react';
 
 export default function ProductReviewEditPage() {
@@ -34,7 +35,8 @@ export default function ProductReviewEditPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [newImageUrl, setNewImageUrl] = useState('');
+  const [dragImageIdx, setDragImageIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const [newColor, setNewColor] = useState('');
   const [newSize, setNewSize] = useState('');
   const [editingColor, setEditingColor] = useState<string | null>(null);
@@ -185,67 +187,68 @@ export default function ProductReviewEditPage() {
     rebuildVariants(getUniqueColors(), sizes);
   };
 
-  const handleAddImage = () => {
-    if (!newImageUrl || !product) return;
-    const images = product.images || [];
-    setProduct({
-      ...product,
-      images: [
-        ...images,
-        {
-          id: `img-${Date.now()}`,
-          product_id: product.id,
-          image_url: newImageUrl,
-          is_primary: images.length === 0,
-          display_order: images.length + 1,
-        },
-      ],
-    });
-    setNewImageUrl('');
+  const handleReorderImages = (fromIndex: number, toIndex: number) => {
+    if (!product || !product.images || fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    const reordered = [...product.images];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, moved);
+    const normalized = reordered.map((img, i) => ({
+      ...img,
+      is_primary: i === 0,
+      display_order: i + 1,
+    }));
+    setProduct({ ...product, images: normalized });
+    setActiveImageIndex(toIndex);
   };
 
   const handleRemoveImage = (index: number) => {
     if (!product || !product.images) return;
-    const images = [...product.images];
-    images.splice(index, 1);
+    const images = product.images
+      .filter((_, i) => i !== index)
+      .map((img, i) => ({
+        ...img,
+        is_primary: i === 0,
+        display_order: i + 1,
+      }));
     setProduct({ ...product, images });
     if (activeImageIndex >= images.length) {
       setActiveImageIndex(Math.max(0, images.length - 1));
     }
   };
 
-  const handleSetPrimaryImage = (index: number) => {
-    if (!product || !product.images) return;
-    const images = product.images.map((img, i) => ({
-      ...img,
-      is_primary: i === index,
-    }));
-    setProduct({ ...product, images });
-    setActiveImageIndex(index);
-  };
-
-  /** Upload a real image file from admin's computer to this product */
-  const handleUploadImageFile = async (file: File, asPrimary: boolean) => {
-    if (!product) return;
+  /** Upload one or more real image files from admin's computer to this product */
+  const handleUploadImageFiles = async (files: FileList | null) => {
+    if (!product || !files || files.length === 0) return;
     setUploadingImage(true);
     setImageUploadError(null);
     try {
-      const fd = new FormData();
-      fd.append('image', file);
-      fd.append('is_primary', String(asPrimary));
+      const currentImages = [...(product.images || [])];
+      const appendedImages = [...currentImages];
 
-      const res = await fetch(`/api/products/${product.id}/images`, {
-        method: 'POST',
-        headers: { 'x-user-email': 'admin@iqueenlifestyle.com' },
-        body: fd,
-      });
-      const data = await res.json();
-      if (res.ok && data.image) {
-        // Refresh product to get updated images
-        await fetchProduct();
-      } else {
-        setImageUploadError(data.error || 'Failed to upload image.');
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const fd = new FormData();
+        fd.append('image', file);
+        fd.append('is_primary', String(appendedImages.length === 0));
+
+        const res = await fetch(`/api/products/${product.id}/images`, {
+          method: 'POST',
+          headers: { 'x-user-email': 'admin@iqueenlifestyle.com' },
+          body: fd,
+        });
+        const data = await res.json();
+        if (res.ok && data.image) {
+          appendedImages.push({
+            ...data.image,
+            is_primary: appendedImages.length === 0,
+            display_order: appendedImages.length + 1,
+          });
+        } else {
+          setImageUploadError(data.error || `Failed to upload "${file.name}".`);
+        }
       }
+
+      setProduct((prev) => (prev ? { ...prev, images: appendedImages } : null));
     } catch (err: any) {
       setImageUploadError(err.message);
     } finally {
@@ -416,29 +419,71 @@ export default function ProductReviewEditPage() {
               </div>
             </div>
 
-            {/* Thumbnail selector */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
+            {/* Thumbnail selector (Drag with cursor to reorder; #1 is Primary) */}
+            <div className="flex items-center gap-2.5 overflow-x-auto pb-2 pt-1">
               {images.filter((img) => img.image_url).map((img, idx) => (
-                <div key={img.id || idx} className="relative group/thumb flex-shrink-0">
+                <div
+                  key={img.id || idx}
+                  draggable
+                  onDragStart={(e) => {
+                    setDragImageIdx(idx);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(idx));
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverIdx !== idx) setDragOverIdx(idx);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverIdx === idx) setDragOverIdx(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragImageIdx !== null && dragImageIdx !== idx) {
+                      handleReorderImages(dragImageIdx, idx);
+                    }
+                    setDragImageIdx(null);
+                    setDragOverIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragImageIdx(null);
+                    setDragOverIdx(null);
+                  }}
+                  className={`relative group/thumb flex-shrink-0 cursor-grab active:cursor-grabbing transition ${
+                    dragOverIdx === idx && dragImageIdx !== idx ? 'scale-105 ring-2 ring-gold-500 rounded' : ''
+                  } ${dragImageIdx === idx ? 'opacity-50' : ''}`}
+                  title="Drag with cursor to reorder (#1 is Primary)"
+                >
                   <button
+                    type="button"
                     onClick={() => setActiveImageIndex(idx)}
                     className={`relative w-16 h-20 rounded border-2 overflow-hidden transition ${
                       activeImageIndex === idx
                         ? 'border-gold-500 ring-2 ring-gold-200'
-                        : 'border-charcoal-200 opacity-70 hover:opacity-100'
+                        : idx === 0
+                        ? 'border-gold-400'
+                        : 'border-charcoal-200 opacity-80 hover:opacity-100'
                     }`}
                   >
                     <Image
                       src={img.image_url}
                       alt={`View ${idx + 1}`}
                       fill
-                      className="object-cover"
+                      className="object-cover pointer-events-none"
                     />
+                    <span className="absolute bottom-0 inset-x-0 bg-charcoal-950/75 text-[9px] font-bold text-white py-0.5 flex items-center justify-center gap-0.5 pointer-events-none">
+                      <GripVertical className="w-2.5 h-2.5 text-gold-300" />
+                      {idx === 0 ? 'Primary' : `#${idx + 1}`}
+                    </span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => handleRemoveImage(idx)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemoveImage(idx);
+                    }}
                     className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center text-xs opacity-90 sm:opacity-0 sm:group-hover/thumb:opacity-100 transition shadow"
                     title="Remove photo"
                   >
@@ -448,64 +493,41 @@ export default function ProductReviewEditPage() {
               ))}
             </div>
 
-            {/* Add new photo: File upload OR URL */}
-            <div className="pt-2 border-t border-charcoal-100 space-y-3">
-              {/* Real file upload */}
-              <div>
-                <label className="text-xs font-semibold text-charcoal-800 block mb-1">
-                  Upload Product Photo from Computer:
-                </label>
-                <label className={`flex items-center gap-2 px-3 py-2.5 border-2 border-dashed rounded-lg cursor-pointer transition text-xs font-medium ${
-                  uploadingImage
-                    ? 'border-gold-300 bg-gold-50 text-gold-700'
-                    : 'border-charcoal-300 hover:border-gold-400 bg-charcoal-50/40 text-charcoal-700 hover:text-gold-700'
-                }`}>
-                  {uploadingImage ? (
-                    <><Loader2 className="w-4 h-4 animate-spin text-gold-600" /> Uploading image...</>
-                  ) : (
-                    <><UploadCloud className="w-4 h-4 text-gold-600" /> Click to upload JPG, PNG, or WebP</>
-                  )}
-                  <input
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    disabled={uploadingImage}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadImageFile(f, images.length === 0);
-                      e.target.value = '';
-                    }}
-                    className="hidden"
-                  />
-                </label>
-                {imageUploadError && (
-                  <div className="text-[11px] text-red-700 mt-1 flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3" /> {imageUploadError}
-                  </div>
+            {/* Upload Product Photos (No URL link input) */}
+            <div className="pt-2 border-t border-charcoal-100 space-y-2">
+              <label className="text-xs font-semibold text-charcoal-800 block">
+                Upload Product Photos from Computer:
+              </label>
+              <label className={`flex items-center justify-center gap-2 px-3 py-3 border-2 border-dashed rounded-lg cursor-pointer transition text-xs font-medium ${
+                uploadingImage
+                  ? 'border-gold-300 bg-gold-50 text-gold-700'
+                  : 'border-charcoal-300 hover:border-gold-400 bg-charcoal-50/40 text-charcoal-700 hover:text-gold-700'
+              }`}>
+                {uploadingImage ? (
+                  <><Loader2 className="w-4 h-4 animate-spin text-gold-600" /> Uploading image(s)...</>
+                ) : (
+                  <><UploadCloud className="w-4 h-4 text-gold-600" /> Click to upload JPG, PNG, or WebP (multi-select)</>
                 )}
-              </div>
-
-              {/* URL fallback */}
-              <div>
-                <label className="text-xs font-semibold text-charcoal-800 block mb-1">
-                  Or Add by URL:
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newImageUrl}
-                    onChange={(e) => setNewImageUrl(e.target.value)}
-                    placeholder="https://... image URL"
-                    className="flex-1 px-3 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddImage}
-                    className="px-3 py-1.5 bg-charcoal-900 text-white text-xs font-semibold rounded hover:bg-gold-600 transition"
-                  >
-                    Add
-                  </button>
+                <input
+                  type="file"
+                  multiple
+                  accept=".jpg,.jpeg,.png,.webp"
+                  disabled={uploadingImage}
+                  onChange={(e) => {
+                    handleUploadImageFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                  className="hidden"
+                />
+              </label>
+              <p className="text-[10px] text-charcoal-500">
+                1st photo is automatically Primary. Drag thumbnails with your cursor to move any photo ahead of #1.
+              </p>
+              {imageUploadError && (
+                <div className="text-[11px] text-red-700 mt-1 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" /> {imageUploadError}
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -608,7 +630,7 @@ export default function ProductReviewEditPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-semibold text-charcoal-800">
-                  Fabric Composition & GSM *
+                  Fabric Composition *
                 </label>
                 {metadata?.fields?.fabric && (
                   <span className="text-[10px] px-2 py-0.5 rounded bg-champagne-100 text-gold-900 font-semibold">
@@ -661,59 +683,6 @@ export default function ProductReviewEditPage() {
                   onChange={(e) => handleFieldChange('garment_length', e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
                 />
-              </div>
-            </div>
-
-            {/* Strict Measurement Fields (Bust, Waist, Hip) */}
-            <div className="p-4 rounded-lg bg-charcoal-50/70 border border-charcoal-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-charcoal-900">
-                  Size Grading Measurements (Unit: {product.measurement_unit})
-                </span>
-                <span className="text-[10px] text-amber-800 bg-amber-100 px-2 py-0.5 rounded font-semibold">
-                  Admin Verification Required
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="text-[11px] font-semibold text-charcoal-700 block mb-1">
-                    Bust Measurements
-                  </label>
-                  <input
-                    type="text"
-                    value={product.bust_measurements || ''}
-                    onChange={(e) => handleFieldChange('bust_measurements', e.target.value)}
-                    placeholder="e.g. S: 88cm | M: 92cm | L: 96cm"
-                    className="w-full px-2.5 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-charcoal-700 block mb-1">
-                    Waist Measurements
-                  </label>
-                  <input
-                    type="text"
-                    value={product.waist_measurements || ''}
-                    onChange={(e) => handleFieldChange('waist_measurements', e.target.value)}
-                    placeholder="e.g. S: 68cm | M: 72cm | L: 76cm"
-                    className="w-full px-2.5 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-charcoal-700 block mb-1">
-                    Hip Measurements
-                  </label>
-                  <input
-                    type="text"
-                    value={product.hip_measurements || ''}
-                    onChange={(e) => handleFieldChange('hip_measurements', e.target.value)}
-                    placeholder="e.g. S: 96cm | M: 100cm | L: 104cm"
-                    className="w-full px-2.5 py-1.5 text-xs border border-charcoal-300 rounded focus:border-gold-500 bg-white"
-                  />
-                </div>
               </div>
             </div>
 

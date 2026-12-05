@@ -37,7 +37,7 @@ export default function BuyerPendingPage() {
               </h1>
               <p className="text-xs text-charcoal-600 max-w-sm mx-auto">
                 Congratulations {user?.full_name}, your buyer credentials for{' '}
-                <strong>{company?.company_name || 'your company'}</strong> have been verified. Full catalogue specifications, exact measurements, and bulk RFQ submission are now unlocked.
+                <strong>{company?.company_name || 'your company'}</strong> have been verified. Full catalogue specifications and bulk RFQ submission are now unlocked.
               </p>
             </div>
 
@@ -115,7 +115,7 @@ export default function BuyerPendingPage() {
                 Why is approval required?
               </div>
               <p>
-                To protect our international brand partners and proprietary export tech-packs, our exact measurements and bulk quotation submission are restricted to vetted retail buyers, boutique owners, and apparel distributors.
+                To protect our international brand partners and proprietary export tech-packs, our full garment specifications and bulk quotation submission are restricted to vetted retail buyers, boutique owners, and apparel distributors.
               </p>
               <div className="pt-1 text-[11px] font-mono text-charcoal-500">
                 Registered Email: {user?.email}

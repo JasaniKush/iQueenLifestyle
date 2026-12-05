@@ -75,31 +75,34 @@ export default function AdminProductsPage() {
     if (selectedIds.length === 0 || bulkProcessing) return;
     try {
       setBulkProcessing(true);
-      setActionMessage(`Updating ${selectedIds.length} styles to ${newStatus.replace('_', ' ').toUpperCase()} in Supabase...`);
-      
-      const batchSize = 6;
-      for (let i = 0; i < selectedIds.length; i += batchSize) {
-        const chunk = selectedIds.slice(i, i + batchSize);
-        await Promise.all(
-          chunk.map((id) =>
-            fetch(`/api/products/${id}`, {
-              method: 'PUT',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-user-email': 'admin@iqueenlifestyle.com',
-              },
-              body: JSON.stringify({ status: newStatus }),
-            })
-          )
-        );
+      const total = selectedIds.length;
+      setActionMessage(`Updating ${total} styles to ${newStatus.replace('_', ' ').toUpperCase()}...`);
+
+      const res = await fetch('/api/products/bulk', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-email': 'admin@iqueenlifestyle.com',
+        },
+        body: JSON.stringify({
+          action: 'status',
+          ids: selectedIds,
+          status: newStatus,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Bulk update failed.');
       }
 
-      setActionMessage(`Successfully updated ${selectedIds.length} styles to ${newStatus.replace('_', ' ').toUpperCase()}`);
+      setActionMessage(`Successfully updated ${data.updatedCount ?? total} styles to ${newStatus.replace('_', ' ').toUpperCase()}`);
       setSelectedIds([]);
       await fetchProducts();
-      setTimeout(() => setActionMessage(null), 3000);
+      setTimeout(() => setActionMessage(null), 3500);
     } catch (err: any) {
       alert(err.message);
+      setActionMessage(null);
     } finally {
       setBulkProcessing(false);
     }
@@ -107,29 +110,36 @@ export default function AdminProductsPage() {
 
   const handleBulkDelete = async () => {
     if (selectedIds.length === 0 || bulkProcessing) return;
-    if (!confirm(`Are you sure you want to permanently delete ${selectedIds.length} product(s)?`)) return;
+    const total = selectedIds.length;
+    if (!confirm(`Are you sure you want to permanently delete ${total} product(s)?`)) return;
     try {
       setBulkProcessing(true);
-      setActionMessage(`Deleting ${selectedIds.length} product(s)...`);
+      setActionMessage(`Deleting all ${total} selected product(s)...`);
 
-      const batchSize = 6;
-      for (let i = 0; i < selectedIds.length; i += batchSize) {
-        const chunk = selectedIds.slice(i, i + batchSize);
-        await Promise.all(
-          chunk.map((id) =>
-            fetch(`/api/products/${id}`, {
-              method: 'DELETE',
-              headers: { 'x-user-email': 'admin@iqueenlifestyle.com' },
-            })
-          )
-        );
+      const res = await fetch('/api/products/bulk', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-email': 'admin@iqueenlifestyle.com',
+        },
+        body: JSON.stringify({
+          action: 'delete',
+          ids: selectedIds,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Bulk delete failed.');
       }
 
+      setActionMessage(`Successfully deleted ${data.deletedCount ?? total} product(s).`);
       setSelectedIds([]);
       await fetchProducts();
-      setActionMessage(null);
+      setTimeout(() => setActionMessage(null), 3500);
     } catch (err: any) {
       alert(err.message);
+      setActionMessage(null);
     } finally {
       setBulkProcessing(false);
     }

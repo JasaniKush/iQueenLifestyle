@@ -76,7 +76,7 @@ export default function CataloguePage() {
 
     const color = prod.variants?.[0]?.color_name || 'Standard Production';
     const size = prod.variants?.[0]?.size || 'M';
-    const quantity = 25; // Default batch of 25 pcs per quick-add towards 100 combined cart MOQ
+    const quantity = 1; // Start from 1 pc per quick-add towards 100 combined cart MOQ
 
     addItem({
       productId: prod.id,
@@ -308,7 +308,7 @@ export default function CataloguePage() {
                               ? 'bg-emerald-50 border-emerald-400 text-emerald-800 hover:bg-emerald-100'
                               : 'bg-champagne-100 hover:bg-gold-500 border-gold-300 text-charcoal-900 hover:text-white'
                           }`}
-                          title="Add 25 pcs towards combined cart MOQ"
+                          title="Add 1 pc towards combined cart MOQ"
                         >
                           {justAdded ? (
                             <>

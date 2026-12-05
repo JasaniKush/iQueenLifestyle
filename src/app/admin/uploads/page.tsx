@@ -427,7 +427,7 @@ export default function AiUploadPage() {
                   </h3>
                   <p className="text-xs text-emerald-800 mt-1">
                     Products imported as <strong>Pending Review</strong> drafts using your actual
-                    uploaded content. Review extracted data, verify missing measurements, and
+                    uploaded content. Review extracted data, verify garment specifications, and
                     approve before publishing to buyers.
                   </p>
                 </div>
@@ -512,7 +512,7 @@ export default function AiUploadPage() {
           </div>
           <ul className="text-[11px] text-charcoal-600 space-y-1 list-disc list-inside">
             <li>Every field is tagged with its source: <strong>Direct Extraction</strong> (from PDF/Excel text), <strong>Vision Detected</strong> (from garment photographs), or <strong>Missing</strong>.</li>
-            <li>Garment measurements (Bust, Waist, Hip) are <strong>never invented</strong>. If absent from the source, they are left blank and flagged for manual entry.</li>
+            <li>Product details are extracted directly from your uploaded catalogue without inventing unseen specifications.</li>
             <li>Product images are always your actual uploaded files — no stock photos or generated images are substituted.</li>
             <li>All extracted products remain in <strong>Pending Review</strong> status until you explicitly approve and publish them.</li>
             <li>Re-uploading the same SKU triggers a duplicate warning — no silent duplicates are created.</li>

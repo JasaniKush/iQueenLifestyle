@@ -281,7 +281,7 @@ export const RfqDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                           <div className="flex items-center border border-charcoal-300 rounded overflow-hidden bg-white">
                             <button
                               type="button"
-                              onClick={() => updateQuantity(idx, Math.max(1, item.quantity - 5))}
+                              onClick={() => updateQuantity(idx, Math.max(1, item.quantity - 1))}
                               className="w-7 h-7 flex items-center justify-center text-charcoal-600 hover:bg-charcoal-100 text-xs font-bold"
                               aria-label="Decrease quantity"
                             >
@@ -300,7 +300,7 @@ export const RfqDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                             />
                             <button
                               type="button"
-                              onClick={() => updateQuantity(idx, item.quantity + 5)}
+                              onClick={() => updateQuantity(idx, item.quantity + 1)}
                               className="w-7 h-7 flex items-center justify-center text-charcoal-600 hover:bg-charcoal-100 text-xs font-bold"
                               aria-label="Increase quantity"
                             >
