@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { dataStore } from '@/lib/data-store';
 import { verifyRequest, safeError } from '@/lib/server-auth';
 import { ProductStatus } from '@/types/database';
+import { extractSafeIp, recordAdminAuditEvent } from '@/lib/admin-monitoring';
 
 /**
  * GET /api/products
@@ -76,12 +77,67 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null);
     if (!body) return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
 
+    const ip = extractSafeIp(request);
+
+    // Support both single manual product creation and multi-item array creation
+    if (Array.isArray(body.products) || Array.isArray(body)) {
+      const rawItems = Array.isArray(body) ? body : body.products;
+      if (rawItems.length === 0) {
+        return NextResponse.json({ error: 'Products array cannot be empty.' }, { status: 400 });
+      }
+      const created = [];
+      for (const item of rawItems) {
+        if (item.title) item.title = sanitizeHtml(item.title);
+        if (item.description) item.description = sanitizeHtml(item.description);
+        if (item.fabric) item.fabric = sanitizeHtml(item.fabric);
+        created.push(await dataStore.createProduct(item));
+      }
+
+      await recordAdminAuditEvent({
+        admin: auth.user!,
+        sessionId: auth.sessionId,
+        activityType: 'PRODUCT_BULK_CREATED',
+        description: `${auth.user!.full_name.replace(' (Administrator)', '')} manually added ${created.length} product(s).`,
+        entityType: 'product',
+        entityId: created.map((p) => p.id).join(','),
+        entityName: `${created.length} Products`,
+        newValues: { count: created.length },
+        metadata: {
+          creation_method: 'Manual',
+          products: created.map((p) => ({ id: p.id, name: p.title, sku: p.sku })),
+        },
+        ipAddress: ip,
+        status: 'success',
+      });
+
+      return NextResponse.json({ products: created, count: created.length, success: true }, { status: 201 });
+    }
+
     // Sanitize text fields against XSS
     if (body.title) body.title = sanitizeHtml(body.title);
     if (body.description) body.description = sanitizeHtml(body.description);
     if (body.fabric) body.fabric = sanitizeHtml(body.fabric);
 
     const product = await dataStore.createProduct(body);
+
+    await recordAdminAuditEvent({
+      admin: auth.user!,
+      sessionId: auth.sessionId,
+      activityType: 'PRODUCT_CREATED',
+      description: `${auth.user!.full_name.replace(' (Administrator)', '')} manually added product "${product.title}" (${product.sku}).`,
+      entityType: 'product',
+      entityId: product.id,
+      entityName: product.title,
+      newValues: { title: product.title, sku: product.sku, category: product.category, status: product.status },
+      metadata: {
+        sku: product.sku,
+        creation_method: 'Manual',
+        products: [{ id: product.id, name: product.title, sku: product.sku }],
+      },
+      ipAddress: ip,
+      status: 'success',
+    });
+
     return NextResponse.json({ product, success: true }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: safeError(error) }, { status: 500 });

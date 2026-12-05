@@ -1384,21 +1384,8 @@ class HybridDataStore {
     details?: Record<string, any>
   ): Promise<void> {
     const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'log-' + Math.random().toString(36).substring(2, 9);
-
-    if (isSupabaseConfigured()) {
-      try {
-        const client = getServiceSupabase();
-        await client.from('admin_activity_logs').insert({
-          action: actionType,
-          entity_type: targetResource,
-          entity_id: targetResource,
-          details: details || {},
-        });
-      } catch (err) {
-        // Fallback
-      }
-    }
-
+    // Verified API routes persist full audit logs via recordAdminAuditEvent().
+    // Keep only a lightweight in-memory trace here so unauthenticated/legacy callers don't insert dummy DB rows.
     this.activityLogs.unshift({
       id,
       admin_id: adminId,

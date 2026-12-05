@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dataStore } from '@/lib/data-store';
 import { verifyRequest, safeError } from '@/lib/server-auth';
+import { extractSafeIp, recordAdminAuditEvent } from '@/lib/admin-monitoring';
 
 /**
  * GET /api/enquiries/[id]
@@ -50,6 +51,7 @@ export async function PUT(
     const body = await request.json().catch(() => null);
     if (!body) return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
 
+    const previous = await dataStore.getEnquiryById(params.id);
     const updated = await dataStore.updateEnquiryStatus(
       params.id,
       body.status,
@@ -59,6 +61,26 @@ export async function PUT(
     if (!updated) {
       return NextResponse.json({ error: 'Enquiry not found.' }, { status: 404 });
     }
+
+    await recordAdminAuditEvent({
+      admin: auth.user!,
+      sessionId: auth.sessionId,
+      activityType: 'ORDER_STATUS_CHANGED',
+      description: `Wholesale enquiry ${updated.reference_number} status updated from "${previous?.status || 'unknown'}" to "${updated.status}".`,
+      entityType: 'enquiry',
+      entityId: updated.id,
+      entityName: updated.reference_number,
+      oldValues: { status: previous?.status || 'unknown', internal_notes: previous?.internal_notes || '' },
+      newValues: { status: updated.status, internal_notes: updated.internal_notes || '' },
+      metadata: {
+        email_subject_suffix: `Order / RFQ Updated — ${updated.reference_number}`,
+        eyebrow: 'Order Management',
+        heading: 'WHOLESALE ORDER / RFQ UPDATED',
+        extra_summary: `Destination: ${updated.destination_country}`,
+      },
+      ipAddress: extractSafeIp(request),
+      status: 'success',
+    });
 
     return NextResponse.json({ enquiry: updated, success: true });
   } catch (error) {

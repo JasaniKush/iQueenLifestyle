@@ -1,14 +1,18 @@
 import { NextResponse } from 'next/server';
 import { buildClearSessionCookie, buildClearAdminCookie, destroySession, verifyRequest, safeError } from '@/lib/server-auth';
+import { endAdminSession } from '@/lib/admin-monitoring';
 
 /**
  * POST /api/auth/logout
- * Destroys the server-side session and clears all session and admin cookies.
+ * Records explicit admin logout, closes the persistent session, destroys tokens, and clears cookies.
  */
 export async function POST(request: Request) {
   try {
     const auth = await verifyRequest(request);
     if (auth.token) {
+      if (auth.isAdmin) {
+        await endAdminSession({ token: auth.token, logoutType: 'explicit_logout' });
+      }
       destroySession(auth.token);
     }
     const response = NextResponse.json({ success: true });

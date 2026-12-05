@@ -33,6 +33,7 @@ export interface Profile {
   full_name: string;
   role: UserRole;
   status: BuyerStatus;
+  is_owner?: boolean;
   company_id?: string;
   phone?: string;
   avatar_url?: string;
@@ -194,13 +195,73 @@ export interface Enquiry {
   items?: EnquiryItem[];
 }
 
+export type NotificationDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped';
+export type AdminSessionStatus = 'active' | 'ended' | 'expired';
+export type AdminLogoutType = 'explicit_logout' | 'session_expiry' | 'forced_logout';
+
+export interface FieldChangeDiff {
+  field: string;
+  label: string;
+  previousValue: string;
+  updatedValue: string;
+}
+
 export interface AdminActivityLog {
   id: string;
   admin_id: string;
+  admin_name?: string;
+  admin_email?: string;
+  session_id?: string;
   action_type: string;
+  activity_description?: string;
+  entity_type?: string;
+  entity_id?: string;
+  entity_name?: string;
   target_resource: string;
+  old_values?: Record<string, any>;
+  new_values?: Record<string, any>;
+  metadata?: Record<string, any>;
   details?: Record<string, any>;
+  event_key?: string;
+  status?: 'success' | 'failed';
+  notification_status?: NotificationDeliveryStatus;
+  notification_provider?: string;
+  notification_message_id?: string;
+  notification_error?: string;
+  notification_attempts?: number;
+  notification_sent_at?: string;
   created_at: string;
+}
+
+export interface AdminSession {
+  id: string;
+  admin_id: string;
+  admin_name: string;
+  admin_email: string;
+  login_at: string;
+  logout_at?: string;
+  last_activity_at: string;
+  expires_at: string;
+  session_duration_seconds?: number;
+  logout_type?: AdminLogoutType;
+  session_status: AdminSessionStatus;
+  device_information?: string;
+  browser_information?: string;
+  ip_address?: string;
+  created_at: string;
+}
+
+export interface AdminNotificationSettings {
+  id: string;
+  notification_email: string;
+  notify_on_login: boolean;
+  notify_on_logout: boolean;
+  notify_on_product_changes: boolean;
+  notify_on_catalogue_changes: boolean;
+  notify_on_buyer_changes: boolean;
+  notify_on_order_changes: boolean;
+  notify_on_security_changes: boolean;
+  updated_at: string;
 }
 
 export interface SiteSettings {

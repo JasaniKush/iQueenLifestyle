@@ -198,12 +198,34 @@ export function authenticateAdmin(
     full_name: `${admin.name} (Administrator)`,
     role: 'admin',
     status: 'approved',
+    is_owner: isOwnerAdminEmail(admin.email),
     phone: admin.phone,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: new Date().toISOString(),
   };
 
   return { success: true, admin, profile };
+}
+
+/**
+ * Checks if an email belongs to an owner-level administrator.
+ * Defaults to Kush (ADMIN_1) unless overridden via OWNER_ADMIN_EMAILS env var.
+ */
+export function isOwnerAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const configured = process.env.OWNER_ADMIN_EMAILS?.trim();
+  const ownerEmails = configured
+    ? configured.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+    : ['kush.admin@iqueenlifestyle.com', 'trendle196@gmail.com'];
+  return ownerEmails.includes(email.trim().toLowerCase());
+}
+
+/**
+ * Verifies whether a resolved Profile is an authorized owner-level administrator.
+ */
+export function isOwnerAdmin(profile?: Partial<Profile> | null): boolean {
+  if (!profile || profile.role !== 'admin') return false;
+  return isOwnerAdminEmail(profile.email);
 }
 
 /**

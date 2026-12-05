@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { verifyRequest, safeError } from '@/lib/server-auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { findAdminByIdentifier, changeAdminPassword } from '@/lib/admin-auth';
+import { extractSafeIp, recordAdminAuditEvent } from '@/lib/admin-monitoring';
 
 export async function POST(request: Request) {
   // Verify that the request comes from an authenticated administrator session
@@ -47,11 +48,41 @@ export async function POST(request: Request) {
 
     const result = changeAdminPassword(admin.id, currentPassword, newPassword);
     if (!result.success) {
+      await recordAdminAuditEvent({
+        admin: auth.user,
+        sessionId: auth.sessionId,
+        activityType: 'ADMIN_PASSWORD_CHANGE_FAILED',
+        description: `Failed password update attempt for ${admin.name}.`,
+        entityType: 'admin',
+        entityId: admin.id,
+        entityName: admin.name,
+        status: 'failed',
+        ipAddress: extractSafeIp(request),
+        sendEmail: false,
+      });
       return NextResponse.json(
         { error: result.error || 'Failed to update administrator password.' },
         { status: 400 }
       );
     }
+
+    await recordAdminAuditEvent({
+      admin: auth.user,
+      sessionId: auth.sessionId,
+      activityType: 'ADMIN_PASSWORD_CHANGED',
+      description: `Administrator password was updated for ${admin.name}.`,
+      entityType: 'admin',
+      entityId: admin.id,
+      entityName: admin.name,
+      metadata: {
+        email_subject_suffix: `Security Alert — Password Updated (${admin.name})`,
+        eyebrow: 'Security Action',
+        heading: 'ADMIN ACCOUNT SECURITY UPDATED',
+        notice: 'Password credentials are never logged or sent in notifications.',
+      },
+      ipAddress: extractSafeIp(request),
+      status: 'success',
+    });
 
     return NextResponse.json({
       success: true,

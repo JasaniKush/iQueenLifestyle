@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { dataStore } from '@/lib/data-store';
 import { verifyRequest, safeError } from '@/lib/server-auth';
 import { BuyerStatus } from '@/types/database';
+import { extractSafeIp, recordAdminAuditEvent } from '@/lib/admin-monitoring';
 
 /**
  * GET /api/buyers — Admin only: list all buyer profiles.
@@ -54,10 +55,39 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Invalid status value.' }, { status: 400 });
     }
 
+    const previousBuyer = await dataStore.getProfileById(profileId);
     const updated = await dataStore.updateBuyerStatus(profileId, status, notes);
     if (!updated) {
       return NextResponse.json({ error: 'Buyer not found.' }, { status: 404 });
     }
+
+    const actionMap: Record<BuyerStatus, string> = {
+      approved: 'BUYER_APPROVED',
+      rejected: 'BUYER_REJECTED',
+      suspended: 'BUYER_SUSPENDED',
+      pending: 'BUYER_STATUS_CHANGED',
+    };
+    const actionLabel = status === 'approved' ? 'Approved' : status === 'rejected' ? 'Rejected' : status === 'suspended' ? 'Suspended' : 'Set to Pending';
+
+    await recordAdminAuditEvent({
+      admin: auth.user!,
+      sessionId: auth.sessionId,
+      activityType: actionMap[status as BuyerStatus] || 'BUYER_STATUS_CHANGED',
+      description: `Buyer "${updated.full_name}" (${updated.email}) status changed from "${previousBuyer?.status || 'unknown'}" to "${updated.status}".`,
+      entityType: 'buyer',
+      entityId: updated.id,
+      entityName: updated.full_name,
+      oldValues: { status: previousBuyer?.status || 'unknown' },
+      newValues: { status: updated.status },
+      metadata: {
+        email_subject_suffix: `Buyer ${actionLabel} — ${updated.full_name}`,
+        eyebrow: 'Buyer Management',
+        heading: `BUYER ACCOUNT ${actionLabel.toUpperCase()}`,
+        extra_summary: `Buyer Email: ${updated.email}${notes ? ` | Notes: ${notes}` : ''}`,
+      },
+      ipAddress: extractSafeIp(request),
+      status: 'success',
+    });
 
     return NextResponse.json({ buyer: updated, success: true });
   } catch (error) {

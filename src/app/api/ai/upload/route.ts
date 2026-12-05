@@ -21,6 +21,7 @@ import { aiExtractor, UploadedFileInfo } from '@/lib/ai/extractor';
 import { isSupabaseConfigured, getServiceSupabase } from '@/lib/supabase';
 import { verifyRequest, safeError } from '@/lib/server-auth';
 import { rateLimit } from '@/lib/rate-limit';
+import { extractSafeIp, recordAdminAuditEvent } from '@/lib/admin-monitoring';
 
 // Max file sizes
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;   // 20 MB per image
@@ -111,8 +112,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // ── 3. Create upload record ────────────────────────────────────────────
+    // ── 3. Detect new upload vs replacement & create upload record ────────
     const firstFile = rawFiles[0];
+    const previousUploads = await dataStore.getUploads().catch(() => []);
+    const isReplacement =
+      Boolean(formData.get('replaceUploadId')) ||
+      previousUploads.some(
+        (u) => u.original_filename.toLowerCase() === firstFile.name.toLowerCase()
+      );
+    const totalBytes = rawFiles.reduce((s, f) => s + f.size, 0);
+    const fileSizeDisplay =
+      totalBytes < 1024 * 1024
+        ? `${(totalBytes / 1024).toFixed(1)} KB`
+        : `${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
+    const adminActor = auth.user!;
+    const actorSessionId = auth.sessionId;
+    const actorIp = extractSafeIp(request);
+
     uploadRecord = await dataStore.createUpload({
       admin_id: adminProfile.id,
       original_filename:
@@ -120,7 +136,7 @@ export async function POST(request: Request) {
           ? firstFile.name
           : `Batch: ${rawFiles.length} files (${firstFile.name} + more)`,
       file_type: firstFile.type || 'application/octet-stream',
-      file_size: rawFiles.reduce((s, f) => s + f.size, 0),
+      file_size: totalBytes,
       storage_path: `uploads/catalogues/`,
       status: 'processing',
       total_items_detected: 0,
@@ -328,6 +344,50 @@ export async function POST(request: Request) {
           storage_path: processedFiles.map((f) => f.publicUrl).join(','),
         });
 
+        await recordAdminAuditEvent({
+          admin: adminActor,
+          sessionId: actorSessionId,
+          activityType: isReplacement ? 'CATALOGUE_REPLACED' : 'CATALOGUE_UPLOADED',
+          description: `Catalogue "${uploadRecord!.original_filename}" ${isReplacement ? 'replaced' : 'uploaded'} (${createdProducts.length} product(s) extracted).`,
+          entityType: 'catalogue',
+          entityId: uploadId,
+          entityName: uploadRecord!.original_filename,
+          newValues: {
+            action: isReplacement ? 'Replacement' : 'New Upload',
+            file_name: uploadRecord!.original_filename,
+            items_detected: createdProducts.length,
+          },
+          metadata: {
+            file_name: uploadRecord!.original_filename,
+            file_type: firstFile.type || 'application/octet-stream',
+            file_size_display: fileSizeDisplay,
+            items_detected: createdProducts.length,
+          },
+          eventKey: `catalogue:${uploadId}`,
+          ipAddress: actorIp,
+          status: 'success',
+        });
+
+        if (createdProducts.length > 0) {
+          await recordAdminAuditEvent({
+            admin: adminActor,
+            sessionId: actorSessionId,
+            activityType: 'CATALOGUE_PRODUCTS_CREATED',
+            description: `Extracted ${createdProducts.length} product(s) from catalogue "${uploadRecord!.original_filename}".`,
+            entityType: 'product',
+            entityId: createdProducts.map((p) => p.id).slice(0, 10).join(','),
+            entityName: `${createdProducts.length} Extracted Products`,
+            newValues: { count: createdProducts.length },
+            metadata: {
+              creation_method: 'Catalogue',
+              products: createdProducts.map((p) => ({ id: p.id, name: p.title, sku: p.sku })),
+            },
+            eventKey: `catalogue-products:${uploadId}`,
+            ipAddress: actorIp,
+            status: 'success',
+          });
+        }
+
         console.log(`[AI Upload] ✅ Background extraction complete: ${createdProducts.length} products saved for upload ${uploadId}`);
       } catch (bgErr: any) {
         console.error(`[AI Upload] ❌ Background extraction failed for ${uploadId}:`, bgErr.message);
@@ -335,6 +395,19 @@ export async function POST(request: Request) {
         await dataStore.updateUpload(uploadId, {
           status: 'failed',
           notes: bgErr.message || 'AI extraction failed. Check server logs for details.',
+        }).catch(() => {});
+
+        await recordAdminAuditEvent({
+          admin: adminActor,
+          sessionId: actorSessionId,
+          activityType: 'CATALOGUE_UPLOAD_FAILED',
+          description: `Catalogue upload "${uploadRecord?.original_filename || firstFile.name}" failed: ${bgErr.message}`,
+          entityType: 'catalogue',
+          entityId: uploadId,
+          entityName: uploadRecord?.original_filename || firstFile.name,
+          status: 'failed',
+          ipAddress: actorIp,
+          sendEmail: false,
         }).catch(() => {});
       }
     });

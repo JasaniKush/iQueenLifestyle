@@ -13,6 +13,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAdmin: boolean;
+  isOwnerAdmin: boolean;
   isApprovedBuyer: boolean;
   isPendingBuyer: boolean;
 }
@@ -27,6 +28,7 @@ const AuthContext = createContext<AuthContextType>({
   logout: async () => { },
   refreshUser: async () => { },
   isAdmin: false,
+  isOwnerAdmin: false,
   isApprovedBuyer: false,
   isPendingBuyer: false,
 });
@@ -141,6 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const isAdmin = user?.role === 'admin';
+  const isOwnerAdmin = Boolean(user?.role === 'admin' && user?.is_owner);
   const isApprovedBuyer = user?.role === 'buyer' && user.status === 'approved';
   const isPendingBuyer = user?.role === 'buyer' && user.status === 'pending';
 
@@ -156,6 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         refreshUser,
         isAdmin,
+        isOwnerAdmin,
         isApprovedBuyer,
         isPendingBuyer,
       }}

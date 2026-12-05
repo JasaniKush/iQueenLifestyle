@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '@/lib/admin-auth';
-import { createSession, buildSessionCookie, buildAdminCookie, safeError } from '@/lib/server-auth';
+import { createSession, buildSessionCookie, buildAdminCookie, safeError, SESSION_TTL_MS } from '@/lib/server-auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { dataStore } from '@/lib/data-store';
+import { extractSafeIp, recordAdminAuditEvent, startAdminSession } from '@/lib/admin-monitoring';
 
 export async function POST(request: Request) {
   // Rate limit: 5 admin login attempts per IP per 5 minutes to prevent brute-force attacks
@@ -32,6 +33,21 @@ export async function POST(request: Request) {
 
     const authResult = authenticateAdmin(identifier, password);
     if (!authResult.success || !authResult.admin || !authResult.profile) {
+      await recordAdminAuditEvent({
+        admin: {
+          id: 'unknown-admin-attempt',
+          email: identifier.slice(0, 64),
+          full_name: 'Unauthenticated Attempt',
+        },
+        activityType: 'ADMIN_LOGIN_FAILED',
+        description: `Failed administrator login attempt for identifier "${identifier.slice(0, 32)}".`,
+        entityType: 'session',
+        entityId: 'failed-login',
+        status: 'failed',
+        ipAddress: extractSafeIp(request),
+        sendEmail: false,
+      });
+
       return NextResponse.json(
         { error: authResult.error || 'Invalid administrator credentials or unauthorized mobile number.' },
         { status: 401 }
@@ -55,6 +71,12 @@ export async function POST(request: Request) {
 
     // Create httpOnly signed server-side session token with administrator role
     const token = createSession(authResult.profile.email, 'admin');
+    const adminSession = await startAdminSession({
+      admin: authResult.profile,
+      token,
+      ttlMs: SESSION_TTL_MS,
+      request,
+    });
 
     const response = NextResponse.json({
       success: true,
@@ -65,7 +87,9 @@ export async function POST(request: Request) {
         phone: authResult.admin.phone,
         email: authResult.admin.email,
         role: authResult.admin.role,
+        isOwner: Boolean(authResult.profile.is_owner),
       },
+      sessionId: adminSession.id,
       message: `Welcome back, ${authResult.admin.name}. Administrator access granted.`,
     });
 

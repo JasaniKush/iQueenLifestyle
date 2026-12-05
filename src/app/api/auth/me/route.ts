@@ -19,7 +19,11 @@ export async function GET(request: Request) {
       company = await dataStore.getCompanyById(auth.user.company_id);
     }
 
-    return NextResponse.json({ profile: auth.user, company });
+    return NextResponse.json({
+      profile: { ...auth.user, is_owner: auth.isOwner },
+      company,
+      isOwner: auth.isOwner,
+    });
   } catch (error) {
     return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }

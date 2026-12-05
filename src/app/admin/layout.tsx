@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Shield, Lock } from 'lucide-react';
@@ -8,7 +8,8 @@ import { Shield, Lock } from 'lucide-react';
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isAdmin, isLoading } = useAuth();
+  const { user, isAdmin, isLoading, refreshUser } = useAuth();
+  const lastPingRef = useRef<number>(0);
 
   const isLoginPage = pathname === '/admin/login';
 
@@ -20,6 +21,41 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     }
   }, [isLoginPage, isLoading, user, isAdmin, router]);
+
+  // Throttled admin session activity heartbeat (every 2 minutes while tab is visible).
+  // Updates last_activity_at on the server without falsely logging browser close as explicit logout.
+  useEffect(() => {
+    if (isLoginPage || !user || !isAdmin) return;
+
+    const sendHeartbeat = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastPingRef.current < 90_000) return;
+      lastPingRef.current = now;
+      try {
+        const res = await fetch('/api/auth/heartbeat', { method: 'POST' });
+        if (res.status === 401) {
+          await refreshUser();
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    sendHeartbeat();
+    const interval = setInterval(sendHeartbeat, 120_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeat();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [isLoginPage, user, isAdmin, refreshUser]);
 
   // Login page renders without admin verification wrapper
   if (isLoginPage) {

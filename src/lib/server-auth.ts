@@ -13,11 +13,12 @@
 import { cookies } from 'next/headers';
 import crypto from 'crypto';
 import { dataStore } from '@/lib/data-store';
+import { findAdminByIdentifier, isOwnerAdmin } from '@/lib/admin-auth';
 import { Profile } from '@/types/database';
 
 export const COOKIE_NAME = 'iqueen_session';
 export const ADMIN_COOKIE_NAME = 'iqueen_admin_token';
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 /** In-process session store attached to globalThis to survive Next.js chunk isolation and hot-reload */
 const globalSessionStore: Map<string, { email: string; role?: string; expiresAt: number }> =
@@ -56,8 +57,10 @@ export interface AuthResult {
   authenticated: boolean;
   user: Profile | null;
   isAdmin: boolean;
+  isOwner: boolean;
   isApprovedBuyer: boolean;
   token?: string;
+  sessionId?: string;
 }
 
 /**
@@ -69,6 +72,7 @@ export async function verifyRequest(request: Request): Promise<AuthResult> {
     authenticated: false,
     user: null,
     isAdmin: false,
+    isOwner: false,
     isApprovedBuyer: false,
   };
 
@@ -81,20 +85,76 @@ export async function verifyRequest(request: Request): Promise<AuthResult> {
 
     pruneExpiredSessions();
     const session = sessionStore.get(token);
+
+    let email = session?.email;
+    let sessionId: string | undefined;
+
     if (!session || session.expiresAt < Date.now()) {
-      sessionStore.delete(token);
-      return unauthenticated;
+      if (session && session.expiresAt < Date.now()) {
+        sessionStore.delete(token);
+      }
+      // Fallback: check persistent admin_sessions in case serverless container recycled
+      const { resolveSessionByToken, endAdminSession } = await import('@/lib/admin-monitoring');
+      const dbSession = await resolveSessionByToken(token);
+      if (!dbSession || dbSession.session_status !== 'active') {
+        return unauthenticated;
+      }
+      if (new Date(dbSession.expires_at).getTime() <= Date.now()) {
+        await endAdminSession({ token, logoutType: 'session_expiry' });
+        return unauthenticated;
+      }
+      email = dbSession.admin_email;
+      sessionId = dbSession.id;
+      sessionStore.set(token, {
+        email,
+        role: 'admin',
+        expiresAt: new Date(dbSession.expires_at).getTime(),
+      });
     }
 
-    const user = await dataStore.getProfileByEmail(session.email);
+    if (!email) return unauthenticated;
+
+    let user = await dataStore.getProfileByEmail(email);
+    if (!user) {
+      const preAdmin = findAdminByIdentifier(email);
+      if (preAdmin) {
+        user = {
+          id: preAdmin.id,
+          email: preAdmin.email,
+          full_name: `${preAdmin.name} (Administrator)`,
+          role: 'admin',
+          status: 'approved',
+          phone: preAdmin.phone,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: new Date().toISOString(),
+        };
+      }
+    }
     if (!user) return unauthenticated;
+
+    const ownerFlag = isOwnerAdmin(user);
+    if (user.role === 'admin') {
+      user = { ...user, is_owner: ownerFlag };
+      // Resolve session ID for admin audit correlation without excessive DB writes
+      if (!sessionId) {
+        const { touchAdminSession } = await import('@/lib/admin-monitoring');
+        const activeSession = await touchAdminSession(token);
+        if (activeSession && activeSession.session_status !== 'active') {
+          sessionStore.delete(token);
+          return unauthenticated;
+        }
+        sessionId = activeSession?.id;
+      }
+    }
 
     return {
       authenticated: true,
       user,
       isAdmin: user.role === 'admin',
+      isOwner: ownerFlag,
       isApprovedBuyer: user.role === 'buyer' && user.status === 'approved',
       token,
+      sessionId,
     };
   } catch {
     return unauthenticated;

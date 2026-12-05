@@ -16,12 +16,13 @@ import {
   Shield,
   LogOut,
   User,
+  Activity,
 } from 'lucide-react';
 
 export const AdminNav: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, isOwnerAdmin, logout } = useAuth();
 
   const handleLogout = async () => {
     await logout();
@@ -36,6 +37,9 @@ export const AdminNav: React.FC = () => {
     { label: 'Buyers', href: '/admin/buyers', icon: Users },
     { label: 'Enquiries (RFQ)', href: '/admin/enquiries', icon: FileText },
     { label: 'PDF Generator', href: '/admin/pdf-generator', icon: FileDown },
+    ...(isOwnerAdmin
+      ? [{ label: 'Activity Logs', href: '/admin/activity-logs', icon: Activity }]
+      : []),
     { label: 'Settings', href: '/admin/settings', icon: Settings },
   ];
 

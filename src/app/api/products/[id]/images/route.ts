@@ -11,6 +11,7 @@ import path from 'path';
 import fs from 'fs';
 import { dataStore } from '@/lib/data-store';
 import { verifyRequest, safeError } from '@/lib/server-auth';
+import { extractSafeIp, recordAdminAuditEvent } from '@/lib/admin-monitoring';
 
 export const runtime = 'nodejs';
 
@@ -107,6 +108,25 @@ export async function POST(
     updatedImages.push(newImage);
 
     await dataStore.updateProduct(params.id, { images: updatedImages });
+
+    await recordAdminAuditEvent({
+      admin: auth.user!,
+      sessionId: auth.sessionId,
+      activityType: 'PRODUCT_IMAGE_UPLOADED',
+      description: `Uploaded photo "${file.name}" to product "${product.title}" (${product.sku}).`,
+      entityType: 'product',
+      entityId: product.id,
+      entityName: product.title,
+      newValues: { image_url: publicUrl, total_images: updatedImages.length },
+      metadata: {
+        email_subject_suffix: `Product Photo Uploaded — ${product.title}`,
+        eyebrow: 'Product Media',
+        heading: 'PRODUCT PHOTO UPLOADED',
+        extra_summary: `SKU: ${product.sku} | File: ${file.name} | Total Images: ${updatedImages.length}`,
+      },
+      ipAddress: extractSafeIp(request),
+      status: 'success',
+    });
 
     return NextResponse.json({ success: true, image: newImage, publicUrl });
   } catch (error) {
