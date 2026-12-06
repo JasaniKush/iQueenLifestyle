@@ -224,14 +224,14 @@ export default function ProductDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Left: Image Gallery */}
         <div className="lg:col-span-6 space-y-3 sm:space-y-4">
-          <div className="relative h-[380px] sm:h-[500px] lg:h-[620px] bg-charcoal-100 rounded-xl overflow-hidden border border-charcoal-200 shadow-luxury">
+          <div className="relative w-full h-[420px] sm:h-[520px] lg:h-[640px] bg-champagne-50/40 rounded-xl overflow-hidden border border-charcoal-200 shadow-luxury">
             <Image
               src={activeImage}
               alt={product.title}
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
+              className="object-contain p-1 sm:p-2"
             />
             <div className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-charcoal-900/80 backdrop-blur-xs text-gold-300 font-mono text-[10px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded">
               SKU: {product.sku}
@@ -259,7 +259,7 @@ export default function ProductDetailPage() {
                     alt={`Thumbnail ${idx + 1}`}
                     fill
                     sizes="80px"
-                    className="object-cover"
+                    className="object-contain bg-white p-0.5"
                   />
                 </button>
               ))}

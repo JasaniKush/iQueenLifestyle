@@ -251,14 +251,14 @@ export const RfqDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                       key={`${item.productId}-${item.color}-${item.size}-${idx}`}
                       className="p-3 rounded-lg border border-charcoal-200 bg-white shadow-xs flex gap-3 relative"
                     >
-                      <div className="w-14 h-18 sm:w-16 sm:h-20 relative bg-charcoal-100 rounded overflow-hidden shrink-0">
+                      <div className="w-14 h-18 sm:w-16 sm:h-20 relative bg-champagne-50/40 rounded overflow-hidden shrink-0 border border-charcoal-100">
                         {item.product.images?.[0]?.image_url ? (
                           <Image
                             src={item.product.images[0].image_url}
                             alt={item.product.title}
                             fill
                             sizes="70px"
-                            className="object-cover"
+                            className="object-contain p-0.5"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-[9px] text-charcoal-400">

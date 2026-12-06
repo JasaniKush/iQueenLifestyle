@@ -401,13 +401,13 @@ export default function ProductReviewEditPage() {
             </div>
 
             {/* Main Preview */}
-            <div className="relative h-96 bg-charcoal-100 rounded-lg overflow-hidden border border-charcoal-200">
+            <div className="relative h-96 sm:h-[460px] bg-champagne-50/40 rounded-lg overflow-hidden border border-charcoal-200">
               {activeImage ? (
                 <Image
                   src={activeImage}
                   alt={product.title}
                   fill
-                  className="object-cover"
+                  className="object-contain p-1"
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-charcoal-400">
@@ -471,7 +471,7 @@ export default function ProductReviewEditPage() {
                       src={img.image_url}
                       alt={`View ${idx + 1}`}
                       fill
-                      className="object-cover pointer-events-none"
+                      className="object-contain bg-white pointer-events-none"
                     />
                     <span className="absolute bottom-0 inset-x-0 bg-charcoal-950/75 text-[9px] font-bold text-white py-0.5 flex items-center justify-center gap-0.5 pointer-events-none">
                       <GripVertical className="w-2.5 h-2.5 text-gold-300" />

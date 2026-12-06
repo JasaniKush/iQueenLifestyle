@@ -229,15 +229,15 @@ export default function CataloguePage() {
                   onClick={() => handleOpenProduct(prod.id)}
                   className="group bg-white rounded-lg border border-charcoal-200 overflow-hidden hover:border-gold-400 hover:shadow-luxury transition duration-300 flex flex-col cursor-pointer active:bg-champagne-50/20"
                 >
-                  {/* Garment Image: Fixed proportions, never distorted */}
-                  <div className="relative h-44 min-[400px]:h-52 sm:h-72 lg:h-96 bg-charcoal-100 overflow-hidden">
+                  {/* Garment Image: Fixed proportions, never cropped or distorted */}
+                  <div className="relative aspect-[3/4] w-full bg-champagne-50/40 overflow-hidden">
                     {prod.images?.[0]?.image_url ? (
                       <Image
                         src={prod.images[0].image_url}
                         alt={prod.title}
                         fill
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover group-hover:scale-105 transition duration-500"
+                        className="object-contain p-1 group-hover:scale-105 transition duration-500"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-xs text-charcoal-400">
