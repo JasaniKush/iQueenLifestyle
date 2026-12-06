@@ -5,29 +5,17 @@ import { AdminNav } from '@/components/layout/AdminNav';
 import { useAuth } from '@/lib/auth-context';
 import {
   AdminActivityLog,
-  AdminNotificationSettings,
   AdminSession,
   FieldChangeDiff,
 } from '@/types/database';
 import {
   Activity,
-  ShieldAlert,
-  Mail,
-  CheckCircle,
-  AlertTriangle,
   Clock,
   RefreshCw,
   Search,
   Lock,
-  UserCheck,
-  ShoppingBag,
-  Layers,
-  Users,
-  FileText,
   ChevronDown,
   ChevronUp,
-  Send,
-  Settings,
 } from 'lucide-react';
 
 interface OverviewStats {
@@ -40,7 +28,6 @@ interface OverviewStats {
   catalogueUpdates: number;
   buyerActivities: number;
   orderActivities: number;
-  failedNotifications: number;
 }
 
 function formatIST(iso?: string): string {
@@ -79,7 +66,7 @@ function formatDuration(seconds?: number): string {
 export default function AdminActivityLogsPage() {
   const { isOwnerAdmin, isLoading: authLoading } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'history' | 'sessions' | 'settings'>('history');
+  const [activeTab, setActiveTab] = useState<'history' | 'sessions'>('history');
   const [logs, setLogs] = useState<AdminActivityLog[]>([]);
   const [sessions, setSessions] = useState<AdminSession[]>([]);
   const [overview, setOverview] = useState<OverviewStats>({
@@ -92,16 +79,12 @@ export default function AdminActivityLogsPage() {
     catalogueUpdates: 0,
     buyerActivities: 0,
     orderActivities: 0,
-    failedNotifications: 0,
   });
   const [admins, setAdmins] = useState<{ id: string; name: string; email: string }[]>([]);
-  const [notifSettings, setNotifSettings] = useState<AdminNotificationSettings | null>(null);
-  const [emailConfigured, setEmailConfigured] = useState<boolean>(false);
 
   // Filters
   const [adminFilter, setAdminFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
-  const [notifFilter, setNotifFilter] = useState('all');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -109,9 +92,6 @@ export default function AdminActivityLogsPage() {
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
-  const [retryingId, setRetryingId] = useState<string | null>(null);
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
   const fetchAuditData = useCallback(async () => {
     try {
@@ -119,7 +99,6 @@ export default function AdminActivityLogsPage() {
       const params = new URLSearchParams();
       if (adminFilter !== 'all') params.set('adminId', adminFilter);
       if (typeFilter !== 'all') params.set('activityType', typeFilter);
-      if (notifFilter !== 'all') params.set('notificationStatus', notifFilter);
       if (fromDate) params.set('fromDate', fromDate);
       if (toDate) params.set('toDate', toDate);
       if (searchQuery.trim()) params.set('search', searchQuery.trim());
@@ -137,15 +116,13 @@ export default function AdminActivityLogsPage() {
         setSessions(data.sessions || []);
         if (data.overview) setOverview(data.overview);
         if (data.admins) setAdmins(data.admins);
-        if (data.notificationSettings) setNotifSettings(data.notificationSettings);
-        setEmailConfigured(Boolean(data.emailConfigured));
       }
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [adminFilter, typeFilter, notifFilter, fromDate, toDate, searchQuery]);
+  }, [adminFilter, typeFilter, fromDate, toDate, searchQuery]);
 
   useEffect(() => {
     if (!authLoading && isOwnerAdmin) {
@@ -155,54 +132,6 @@ export default function AdminActivityLogsPage() {
       setLoading(false);
     }
   }, [authLoading, isOwnerAdmin, fetchAuditData]);
-
-  const handleRetryEmail = async (logId: string) => {
-    try {
-      setRetryingId(logId);
-      setToast(null);
-      const res = await fetch('/api/admin/activity-logs/retry', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ logId }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setToast({ type: 'success', msg: 'Notification email delivered successfully.' });
-      } else {
-        setToast({ type: 'error', msg: data.error || 'Email delivery failed.' });
-      }
-      await fetchAuditData();
-    } catch (err: any) {
-      setToast({ type: 'error', msg: err.message });
-    } finally {
-      setRetryingId(null);
-    }
-  };
-
-  const handleSaveNotifSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!notifSettings) return;
-    try {
-      setSavingSettings(true);
-      const res = await fetch('/api/admin/activity-logs', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(notifSettings),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setNotifSettings(data.notificationSettings);
-        setToast({ type: 'success', msg: 'Notification settings saved successfully.' });
-        await fetchAuditData();
-      } else {
-        setToast({ type: 'error', msg: data.error || 'Failed to update settings.' });
-      }
-    } catch (err: any) {
-      setToast({ type: 'error', msg: err.message });
-    } finally {
-      setSavingSettings(false);
-    }
-  };
 
   if (!authLoading && forbidden) {
     return (
@@ -234,71 +163,26 @@ export default function AdminActivityLogsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-widest3 text-gold-700">
-              Owner Security &amp; Compliance
+              Security &amp; Audit History
             </span>
             <h1 className="font-serif text-3xl font-bold text-charcoal-900 flex items-center gap-2">
               <Activity className="w-7 h-7 text-gold-600" />
               <span>Activity Logs</span>
             </h1>
             <p className="text-xs text-charcoal-600 mt-1">
-              Immutable server-side audit trail, admin session history, and instant email delivery tracking (Asia/Kolkata IST).
+              Server-side audit trail and admin session history (Asia/Kolkata IST).
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span
-              className={`text-[11px] font-semibold px-3 py-1.5 rounded-full border flex items-center gap-1.5 ${
-                emailConfigured
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  : 'bg-amber-50 border-amber-300 text-amber-900'
-              }`}
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>
-                {emailConfigured
-                  ? `Email Active → ${notifSettings?.notification_email || 'trendle196@gmail.com'}`
-                  : 'Email Provider Key Missing (RESEND_API_KEY)'}
-              </span>
-            </span>
-
-            <button
-              type="button"
-              onClick={fetchAuditData}
-              className="px-3 py-1.5 bg-charcoal-900 hover:bg-gold-600 text-white text-xs font-semibold rounded transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Provider warning when RESEND_API_KEY is missing */}
-        {!loading && !emailConfigured && (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <strong>Transactional Email Key Not Configured:</strong> Audit logs and admin sessions are being recorded in full, but emails cannot be sent until{' '}
-              <code className="font-mono bg-amber-100 px-1 rounded">RESEND_API_KEY</code> is added to your server environment variables. Failed deliveries can be retried safely below once configured.
-            </div>
-          </div>
-        )}
-
-        {toast && (
-          <div
-            className={`p-3 rounded-lg border text-xs font-semibold flex items-center gap-2 ${
-              toast.type === 'success'
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                : 'bg-red-50 border-red-300 text-red-800'
-            }`}
+          <button
+            type="button"
+            onClick={fetchAuditData}
+            className="px-3.5 py-2 bg-charcoal-900 hover:bg-gold-600 text-white text-xs font-semibold rounded transition flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
           >
-            {toast.type === 'success' ? (
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 text-red-600" />
-            )}
-            <span>{toast.msg}</span>
-          </div>
-        )}
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
 
         {/* Activity Overview Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
@@ -328,14 +212,13 @@ export default function AdminActivityLogsPage() {
           {[
             { id: 'history', label: `Activity History (${logs.length})`, icon: Activity },
             { id: 'sessions', label: `Admin Sessions (${sessions.length})`, icon: Clock },
-            { id: 'settings', label: 'Notification Settings', icon: Settings },
           ].map((t) => {
             const Icon = t.icon;
             return (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setActiveTab(t.id as any)}
+                onClick={() => setActiveTab(t.id as 'history' | 'sessions')}
                 className={`px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                   activeTab === t.id
                     ? 'bg-charcoal-900 text-white'
@@ -353,7 +236,7 @@ export default function AdminActivityLogsPage() {
         {activeTab === 'history' && (
           <div className="space-y-4">
             {/* Filters */}
-            <div className="bg-white p-4 rounded-xl border border-charcoal-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div className="bg-white p-4 rounded-xl border border-charcoal-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-charcoal-500 mb-1">
                   Administrator
@@ -399,23 +282,6 @@ export default function AdminActivityLogsPage() {
                   <option value="BUYER_SUSPENDED">Buyer Suspended</option>
                   <option value="ORDER_STATUS_CHANGED">Order Status Changed</option>
                   <option value="ADMIN_PASSWORD_CHANGED">Admin Password Changed</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-charcoal-500 mb-1">
-                  Email Delivery Status
-                </label>
-                <select
-                  value={notifFilter}
-                  onChange={(e) => setNotifFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-charcoal-300 rounded bg-white"
-                >
-                  <option value="all">All Statuses</option>
-                  <option value="sent">Sent</option>
-                  <option value="failed">Failed</option>
-                  <option value="pending">Pending</option>
-                  <option value="skipped">Skipped</option>
                 </select>
               </div>
 
@@ -480,7 +346,6 @@ export default function AdminActivityLogsPage() {
                         <th className="px-4 py-3">Admin</th>
                         <th className="px-4 py-3">Activity &amp; Description</th>
                         <th className="px-4 py-3">Related Entity</th>
-                        <th className="px-4 py-3">Email Notification</th>
                         <th className="px-4 py-3 text-right">Details</th>
                       </tr>
                     </thead>
@@ -533,40 +398,6 @@ export default function AdminActivityLogsPage() {
                                   {log.entity_type}: {log.entity_id}
                                 </div>
                               </td>
-                              <td className="px-4 py-3">
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                                      log.notification_status === 'sent'
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : log.notification_status === 'failed'
-                                        ? 'bg-red-100 text-red-800'
-                                        : log.notification_status === 'skipped'
-                                        ? 'bg-charcoal-100 text-charcoal-600'
-                                        : 'bg-amber-100 text-amber-800'
-                                    }`}
-                                  >
-                                    {log.notification_status || 'pending'}
-                                  </span>
-                                  {log.notification_status === 'failed' && (
-                                    <button
-                                      type="button"
-                                      disabled={retryingId === log.id}
-                                      onClick={() => handleRetryEmail(log.id)}
-                                      className="px-2 py-0.5 text-[10px] font-bold bg-charcoal-900 hover:bg-gold-600 text-white rounded flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                      title="Retry email delivery without repeating action"
-                                    >
-                                      <Send className="w-2.5 h-2.5" />
-                                      <span>{retryingId === log.id ? 'Sending...' : 'Retry'}</span>
-                                    </button>
-                                  )}
-                                </div>
-                                {log.notification_error && (
-                                  <div className="text-[10px] text-red-600 mt-0.5 max-w-[200px] truncate" title={log.notification_error}>
-                                    {log.notification_error}
-                                  </div>
-                                )}
-                              </td>
                               <td className="px-4 py-3 text-right">
                                 <button
                                   type="button"
@@ -581,7 +412,7 @@ export default function AdminActivityLogsPage() {
 
                             {isExpanded && (
                               <tr className="bg-charcoal-50/50">
-                                <td colSpan={6} className="px-6 py-4 space-y-3 text-xs">
+                                <td colSpan={5} className="px-6 py-4 space-y-3 text-xs">
                                   {changes.length > 0 && (
                                     <div>
                                       <div className="text-[10px] font-bold uppercase text-charcoal-500 mb-1.5">
@@ -613,8 +444,6 @@ export default function AdminActivityLogsPage() {
                                           {
                                             event_id: log.id,
                                             session_id: log.session_id || null,
-                                            notification_attempts: log.notification_attempts || 0,
-                                            notification_message_id: log.notification_message_id || null,
                                             old_values: log.old_values,
                                             new_values: log.new_values,
                                           },
@@ -712,74 +541,6 @@ export default function AdminActivityLogsPage() {
               </div>
             )}
           </div>
-        )}
-
-        {/* TAB 3: NOTIFICATION SETTINGS */}
-        {activeTab === 'settings' && notifSettings && (
-          <form
-            onSubmit={handleSaveNotifSettings}
-            className="bg-white p-6 rounded-xl border border-charcoal-200 shadow-xs space-y-5 max-w-2xl text-xs"
-          >
-            <div>
-              <h2 className="font-serif text-xl font-bold text-charcoal-900">
-                Instant Email Alert Configuration
-              </h2>
-              <p className="text-charcoal-500 mt-0.5">
-                Controlled strictly by the website owner. Notifications trigger immediately after successful admin operations.
-              </p>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-charcoal-800 mb-1">
-                Owner Notification Email *
-              </label>
-              <input
-                type="email"
-                required
-                value={notifSettings.notification_email}
-                onChange={(e) =>
-                  setNotifSettings({ ...notifSettings, notification_email: e.target.value })
-                }
-                className="w-full px-3 py-2 border border-charcoal-300 rounded focus:border-gold-500 font-mono"
-              />
-            </div>
-
-            <div className="space-y-2.5 pt-2">
-              <div className="font-semibold text-charcoal-800">Monitored Event Categories</div>
-              {[
-                { key: 'notify_on_login', label: 'Admin Login Alerts' },
-                { key: 'notify_on_logout', label: 'Admin Logout & Session Expiry Alerts' },
-                { key: 'notify_on_product_changes', label: 'Product Added, Edited, Deleted & Bulk Operations' },
-                { key: 'notify_on_catalogue_changes', label: 'Catalogue Uploads, Replacements & Collections' },
-                { key: 'notify_on_buyer_changes', label: 'Buyer Approvals, Rejections & Suspensions' },
-                { key: 'notify_on_order_changes', label: 'Wholesale Order / RFQ Status Updates' },
-                { key: 'notify_on_security_changes', label: 'Security, Password & Settings Changes' },
-              ].map((item) => (
-                <label key={item.key} className="flex items-center gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean((notifSettings as any)[item.key])}
-                    onChange={(e) =>
-                      setNotifSettings({
-                        ...notifSettings,
-                        [item.key]: e.target.checked,
-                      })
-                    }
-                    className="rounded border-charcoal-300 text-gold-600 focus:ring-gold-500"
-                  />
-                  <span className="text-charcoal-800">{item.label}</span>
-                </label>
-              ))}
-            </div>
-
-            <button
-              type="submit"
-              disabled={savingSettings}
-              className="px-5 py-2.5 bg-charcoal-900 hover:bg-gold-600 text-white font-bold uppercase tracking-wider rounded transition cursor-pointer disabled:opacity-50"
-            >
-              {savingSettings ? 'Saving...' : 'Save Notification Settings'}
-            </button>
-          </form>
         )}
       </div>
     </div>

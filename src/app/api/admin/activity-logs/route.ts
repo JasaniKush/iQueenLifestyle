@@ -9,7 +9,6 @@ import {
   recordAdminAuditEvent,
   updateNotificationSettings,
 } from '@/lib/admin-monitoring';
-import { isEmailProviderConfigured } from '@/lib/email/mailer';
 
 /**
  * GET /api/admin/activity-logs — OWNER-LEVEL ADMINISTRATOR ONLY.
@@ -37,7 +36,7 @@ export async function GET(request: Request) {
     const search = searchParams.get('search') || undefined;
 
     // Fetch filtered logs + unfiltered recent logs for accurate overview cards
-    const [logs, allLogs, sessions, notificationSettings] = await Promise.all([
+    const [logs, allLogs, sessions] = await Promise.all([
       listAuditLogs({
         adminId,
         activityType,
@@ -49,7 +48,6 @@ export async function GET(request: Request) {
       }),
       listAuditLogs({ limit: 500 }),
       listAdminSessions(100),
-      getNotificationSettings(),
     ]);
 
     const overview = {
@@ -86,8 +84,6 @@ export async function GET(request: Request) {
       logs,
       sessions,
       overview,
-      notificationSettings,
-      emailConfigured: isEmailProviderConfigured(),
       admins: PRE_AUTHORIZED_ADMINS.map((a) => ({
         id: a.id,
         name: a.name,

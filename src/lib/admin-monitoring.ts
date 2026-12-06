@@ -21,6 +21,7 @@ import {
   Profile,
 } from '@/types/database';
 import { isSupabaseConfigured, getServiceSupabase } from '@/lib/supabase';
+import { isOwnerAdminEmail } from '@/lib/admin-auth';
 import {
   buildAdminLoginEmail,
   buildAdminLogoutEmail,
@@ -420,6 +421,11 @@ export async function recordAdminAuditEvent(params: {
   const status = params.status || 'success';
   const adminName = (params.admin.full_name || params.admin.email).replace(' (Administrator)', '');
 
+  // Step 3: Write the audit record FIRST so failure to send email never loses the record
+  const actorIsOwner = isOwnerAdminEmail(params.admin.email);
+  const shouldAttemptEmail =
+    status === 'success' && params.sendEmail !== false && !actorIsOwner;
+
   const logRecord: AdminActivityLog = {
     id,
     admin_id: params.admin.id,
@@ -443,12 +449,11 @@ export async function recordAdminAuditEvent(params: {
     },
     event_key: params.eventKey,
     status,
-    notification_status: status === 'failed' || params.sendEmail === false ? 'skipped' : 'pending',
+    notification_status: shouldAttemptEmail ? 'pending' : 'skipped',
     notification_attempts: 0,
     created_at: now,
   };
 
-  // Step 3: Write the audit record FIRST so failure to send email never loses the record
   globalAuditLogs.unshift(logRecord);
   if (globalAuditLogs.length > 2000) globalAuditLogs.length = 2000;
 
@@ -485,8 +490,8 @@ export async function recordAdminAuditEvent(params: {
     }
   }
 
-  // Step 4 & 5: Trigger immediate email if operation succeeded and notifications are enabled
-  if (status === 'success' && params.sendEmail !== false) {
+  // Step 4 & 5: Trigger immediate silent email ONLY for non-owner admins (e.g. Rudra)
+  if (shouldAttemptEmail) {
     const settings = await getNotificationSettings();
     if (shouldSendNotificationForType(params.activityType, settings)) {
       await deliverAuditNotification(logRecord, settings.notification_email);
@@ -530,7 +535,7 @@ async function deliverAuditNotification(
     notification_status: nextStatus,
     notification_provider: result.provider,
     notification_message_id: result.messageId,
-    notification_error: result.error,
+    notification_error: result.ok ? '' : result.error,
     notification_attempts: nextAttempts,
     notification_sent_at: result.ok ? new Date().toISOString() : undefined,
   });
@@ -540,9 +545,13 @@ async function updateLogNotificationStatus(
   logId: string,
   updates: Partial<AdminActivityLog>
 ): Promise<AdminActivityLog> {
+  const cleanedUpdates = {
+    ...updates,
+    notification_error: updates.notification_error === '' ? undefined : updates.notification_error,
+  };
   const idx = globalAuditLogs.findIndex((l) => l.id === logId);
   if (idx !== -1) {
-    globalAuditLogs[idx] = { ...globalAuditLogs[idx], ...updates };
+    globalAuditLogs[idx] = { ...globalAuditLogs[idx], ...cleanedUpdates };
   }
 
   if (isSupabaseConfigured()) {
@@ -552,7 +561,9 @@ async function updateLogNotificationStatus(
       if (updates.notification_status !== undefined) payload.notification_status = updates.notification_status;
       if (updates.notification_provider !== undefined) payload.notification_provider = updates.notification_provider;
       if (updates.notification_message_id !== undefined) payload.notification_message_id = updates.notification_message_id;
-      if (updates.notification_error !== undefined) payload.notification_error = updates.notification_error;
+      if (updates.notification_error !== undefined) {
+        payload.notification_error = updates.notification_error === '' ? null : updates.notification_error;
+      }
       if (updates.notification_attempts !== undefined) payload.notification_attempts = updates.notification_attempts;
       if (updates.notification_sent_at !== undefined) payload.notification_sent_at = updates.notification_sent_at;
 
