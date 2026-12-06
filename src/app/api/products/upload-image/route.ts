@@ -88,12 +88,26 @@ export async function POST(request: Request) {
     if (isSupabaseConfigured()) {
       try {
         const client = getServiceSupabase();
-        const { error: storageErr } = await client.storage
+        const ext = path.extname(file.name).toLowerCase();
+        const contentType =
+          file.type ||
+          (ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg');
+
+        let { error: storageErr } = await client.storage
           .from('product-images')
           .upload(safeName, buffer, {
-            contentType: file.type || 'image/jpeg',
+            contentType,
             upsert: true,
           });
+
+        if (storageErr && /bucket/i.test(storageErr.message)) {
+          await client.storage.createBucket('product-images', { public: true }).catch(() => {});
+          const retryRes = await client.storage
+            .from('product-images')
+            .upload(safeName, buffer, { contentType, upsert: true });
+          storageErr = retryRes.error;
+        }
+
         if (!storageErr) {
           const { data: pubData } = client.storage.from('product-images').getPublicUrl(safeName);
           if (pubData?.publicUrl) {
