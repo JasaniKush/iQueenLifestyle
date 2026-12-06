@@ -112,6 +112,9 @@ class HybridDataStore {
             hip_measurements: p.hip_measurements,
             other_measurements: p.other_measurements,
             measurement_unit: p.measurement_unit || 'cm',
+            wholesale_price: p.wholesale_price ?? p.ai_metadata?.wholesale_price ?? undefined,
+            price_currency: p.price_currency ?? p.ai_metadata?.price_currency ?? 'INR',
+            show_price: Boolean(p.show_price ?? p.ai_metadata?.show_price ?? false),
             status: p.status || p.publishing_status || 'draft',
             is_featured: p.is_featured,
             ai_metadata: p.ai_metadata,
@@ -203,6 +206,9 @@ class HybridDataStore {
             ...data,
             sku: data.product_code || data.sku,
             title: data.product_name || data.title,
+            wholesale_price: data.wholesale_price ?? data.ai_metadata?.wholesale_price ?? undefined,
+            price_currency: data.price_currency ?? data.ai_metadata?.price_currency ?? 'INR',
+            show_price: Boolean(data.show_price ?? data.ai_metadata?.show_price ?? false),
             status: data.status || data.publishing_status,
             images: (data.images || [])
               .map((img: any) => ({
@@ -243,6 +249,9 @@ class HybridDataStore {
             ...data,
             sku: data.product_code || data.sku,
             title: data.product_name || data.title,
+            wholesale_price: data.wholesale_price ?? data.ai_metadata?.wholesale_price ?? undefined,
+            price_currency: data.price_currency ?? data.ai_metadata?.price_currency ?? 'INR',
+            show_price: Boolean(data.show_price ?? data.ai_metadata?.show_price ?? false),
             status: data.status || data.publishing_status,
           };
         }
@@ -259,6 +268,7 @@ class HybridDataStore {
     const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'prod-' + Math.random().toString(36).substring(2, 9);
     const newProduct: Product = {
       ...data,
+      show_price: Boolean(data.show_price ?? false),
       id,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -300,6 +310,11 @@ class HybridDataStore {
           ai_metadata: {
             ...(newProduct.ai_metadata || {}),
             variants: newProduct.variants || [],
+            wholesale_price: newProduct.wholesale_price
+              ? String(newProduct.wholesale_price).trim()
+              : undefined,
+            price_currency: newProduct.price_currency || 'INR',
+            show_price: Boolean(newProduct.show_price ?? false),
           },
           admin_notes: newProduct.admin_notes,
         });
@@ -340,21 +355,39 @@ class HybridDataStore {
           payload.review_status = updates.status === 'published' ? 'reviewed' : 'pending_review';
         }
 
+        const existingProduct = await this.getProductById(id);
+        const mergedAiMetadata: Record<string, any> = {
+          ...(existingProduct?.ai_metadata || {}),
+          ...(updates.ai_metadata || {}),
+        };
         if (updates.variants) {
-          payload.ai_metadata = {
-            ...(updates.ai_metadata || payload.ai_metadata || {}),
-            variants: updates.variants,
-          };
+          mergedAiMetadata.variants = updates.variants;
           const uniqueSizes = Array.from(new Set(updates.variants.map((v) => v.size).filter(Boolean)));
           const uniqueColors = Array.from(new Set(updates.variants.map((v) => v.color_name).filter(Boolean)));
           if (uniqueSizes.length > 0) payload.available_sizes = uniqueSizes;
           if (uniqueColors.length > 0) payload.colour = uniqueColors.join(', ');
+        }
+        if (updates.wholesale_price !== undefined) {
+          const cleaned = String(updates.wholesale_price).trim();
+          mergedAiMetadata.wholesale_price = cleaned || undefined;
+        }
+        if (updates.price_currency !== undefined) {
+          mergedAiMetadata.price_currency = String(updates.price_currency).trim() || 'INR';
+        }
+        if (updates.show_price !== undefined) {
+          mergedAiMetadata.show_price = Boolean(updates.show_price);
+        }
+        if (Object.keys(mergedAiMetadata).length > 0) {
+          payload.ai_metadata = mergedAiMetadata;
         }
 
         // Strip non-column objects
         delete payload.images;
         delete payload.variants;
         delete payload.id;
+        delete payload.wholesale_price;
+        delete payload.price_currency;
+        delete payload.show_price;
 
         const { error: updErr } = await client.from('products').update(payload).eq('id', id);
         if (updErr) {
@@ -1340,11 +1373,78 @@ class HybridDataStore {
 
   // =================== SETTINGS & LOGS ===================
   async getSiteSettings(): Promise<SiteSettings> {
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('site_settings')
+          .select('*')
+          .limit(1)
+          .maybeSingle();
+
+        if (!error && data) {
+          this.siteSettings = {
+            ...this.siteSettings,
+            id: data.id || this.siteSettings.id,
+            company_name: data.company_name || this.siteSettings.company_name,
+            brand_tagline: data.brand_tagline || this.siteSettings.brand_tagline,
+            contact_email: data.contact_email || this.siteSettings.contact_email,
+            contact_phone: data.contact_phone || this.siteSettings.contact_phone,
+            whatsapp_number: data.whatsapp_number || this.siteSettings.whatsapp_number,
+            export_address: data.export_address || this.siteSettings.export_address,
+            min_order_quantity_default:
+              typeof data.min_order_quantity_default === 'number'
+                ? data.min_order_quantity_default
+                : this.siteSettings.min_order_quantity_default,
+            supported_currencies: Array.isArray(data.supported_currencies)
+              ? data.supported_currencies
+              : this.siteSettings.supported_currencies,
+          };
+          return { ...this.siteSettings };
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getSiteSettings fallback:', err);
+      }
+    }
     return { ...this.siteSettings };
   }
 
   async updateSiteSettings(updates: Partial<SiteSettings>): Promise<SiteSettings> {
-    this.siteSettings = { ...this.siteSettings, ...updates };
+    const current = await this.getSiteSettings();
+    const merged: SiteSettings = { ...current, ...updates };
+    this.siteSettings = merged;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data: existingRow } = await client
+          .from('site_settings')
+          .select('id')
+          .limit(1)
+          .maybeSingle();
+
+        const dbPayload: Record<string, any> = {
+          company_name: merged.company_name,
+          brand_tagline: merged.brand_tagline,
+          contact_email: merged.contact_email,
+          contact_phone: merged.contact_phone,
+          whatsapp_number: merged.whatsapp_number,
+          export_address: merged.export_address,
+          min_order_quantity_default: merged.min_order_quantity_default,
+          supported_currencies: merged.supported_currencies,
+          updated_at: new Date().toISOString(),
+        };
+
+        if (existingRow?.id) {
+          await client.from('site_settings').update(dbPayload).eq('id', existingRow.id);
+        } else {
+          await client.from('site_settings').insert(dbPayload);
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase updateSiteSettings fallback:', err);
+      }
+    }
+
     return { ...this.siteSettings };
   }
 

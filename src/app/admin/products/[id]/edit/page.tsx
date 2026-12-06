@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AdminNav } from '@/components/layout/AdminNav';
+import { PerProductPriceControl } from '@/components/admin/PerProductPriceControl';
 import { Product, ProductStatus } from '@/types/database';
 import {
   ArrowLeft,
@@ -537,7 +538,7 @@ export default function ProductReviewEditPage() {
               <h3 className="font-serif text-lg font-bold text-charcoal-900">
                 Extracted Product Specifications
               </h3>
-              {metadata && (
+              {typeof metadata?.overall_confidence === 'number' && !Number.isNaN(metadata.overall_confidence) && (
                 <div className="text-xs text-charcoal-600">
                   Overall Confidence:{' '}
                   <strong className="text-gold-700">
@@ -647,8 +648,18 @@ export default function ProductReviewEditPage() {
               />
             </div>
 
-            {/* Style details: Neckline, Sleeve, Length */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Per-Product Custom Price Toggle (Default OFF) */}
+            <PerProductPriceControl
+              showPrice={Boolean(product.show_price)}
+              price={product.wholesale_price || ''}
+              currency={product.price_currency || 'INR'}
+              onToggleShowPrice={(next) => handleFieldChange('show_price', next)}
+              onChangePrice={(val) => handleFieldChange('wholesale_price', val)}
+              onChangeCurrency={(val) => handleFieldChange('price_currency', val)}
+            />
+
+            {/* Style details: Neckline & Sleeve Type */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-charcoal-800 block mb-1">
                   Neckline
@@ -669,18 +680,6 @@ export default function ProductReviewEditPage() {
                   type="text"
                   value={product.sleeve_type || ''}
                   onChange={(e) => handleFieldChange('sleeve_type', e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-charcoal-800 block mb-1">
-                  Garment Length
-                </label>
-                <input
-                  type="text"
-                  value={product.garment_length || ''}
-                  onChange={(e) => handleFieldChange('garment_length', e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
                 />
               </div>

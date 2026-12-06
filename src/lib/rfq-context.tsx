@@ -177,7 +177,11 @@ export const RfqProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     items.forEach((item, idx) => {
       text += `${idx + 1}. *${item.product.title}* (SKU: ${item.product.sku})\n`;
-      text += `   • Color: ${item.color} | Size: ${item.size} | Qty: ${item.quantity} pcs\n`;
+      if (item.color === 'Standard Assortment' && item.size === 'Assorted') {
+        text += `   • Qty: ${item.quantity} pcs\n`;
+      } else {
+        text += `   • Color: ${item.color} | Size: ${item.size} | Qty: ${item.quantity} pcs\n`;
+      }
       if (item.targetPriceNote) {
         text += `   • Note: ${item.targetPriceNote}\n`;
       }

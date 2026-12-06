@@ -7,33 +7,34 @@ import { useParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useRfq } from '@/lib/rfq-context';
 import { Product } from '@/types/database';
+import { formatWholesalePrice } from '@/lib/price-utils';
 import {
   ArrowLeft,
   ArrowRight,
   ShoppingBag,
   MessageSquare,
-  Lock,
   Layers,
   Ruler,
   Check,
-  Globe,
   Sparkles,
+  Palette,
 } from 'lucide-react';
+
+const QUICK_QUANTITY_PRESETS = [50, 100, 150, 200] as const;
 
 export default function ProductDetailPage() {
   const params = useParams();
   const id = params.id as string;
   const { user, isAdmin, isApprovedBuyer } = useAuth();
-  const { items, addItem, addItems, openCart, totalUnits, moqStatus } = useRfq();
+  const { items, addItem, openCart, totalUnits } = useRfq();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
-  // Multi-color & Variant selections
-  const [colorQuantities, setColorQuantities] = useState<Record<string, number>>({});
-  const [selectedSize, setSelectedSize] = useState<string>('M');
-  const [targetPriceNote, setTargetPriceNote] = useState<string>('');
+  // Simplified wholesale quantity selection state
+  const [quantity, setQuantity] = useState<number>(50);
+  const [quantityInput, setQuantityInput] = useState<string>('50');
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
   // Instantly clear any added notification if this product is removed from the cart
@@ -61,21 +62,6 @@ export default function ProductDetailPage() {
       if (res.ok) {
         const data = await res.json();
         setProduct(data.product);
-
-        // Extract actual available colours
-        const vColors = Array.from(new Set(
-          (data.product?.variants || []).map((v: any) => v.color_name).filter(Boolean).concat(
-            data.product?.colour ? data.product.colour.split(/[,/]/).map((s: string) => s.trim()) : []
-          )
-        )) as string[];
-        const vSizes = Array.from(new Set(data.product?.variants?.map((v: any) => v.size).filter(Boolean) || [])) as string[];
-        const initialColors = vColors.length > 0 ? vColors : ['Standard Production'];
-        setSelectedSize(vSizes[0] || 'M');
-
-        // Initialize default quantity for first color (starts from 1 piece)
-        setColorQuantities({
-          [initialColors[0]]: 1,
-        });
       }
     } catch (err) {
       console.error(err);
@@ -119,90 +105,109 @@ export default function ProductDetailPage() {
   const activeImage = images[selectedImageIndex]?.image_url || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000';
 
   const productColour = (product as any).colour || (product as any).color;
-  const rawColors = Array.from(new Set(
-    (product.variants || []).map((v) => v.color_name).filter(Boolean).concat(
-      productColour ? String(productColour).split(/[,/]/).map((s: string) => s.trim()) : []
+  const availableColors = Array.from(
+    new Set(
+      (product.variants || [])
+        .map((v) => v.color_name)
+        .filter(Boolean)
+        .concat(
+          productColour
+            ? String(productColour)
+                .split(/[,/]/)
+                .map((s: string) => s.trim())
+                .filter(Boolean)
+            : []
+        )
     )
-  ));
-  const colors = rawColors.length > 0 ? rawColors : ['Standard Production', 'Black', 'White', 'Custom Export Color'];
-
-  const rawSizes = product.variants?.map((v) => v.size).filter(Boolean) || [];
-  const sizes = rawSizes.length > 0 ? Array.from(new Set(rawSizes)) : ['XS', 'S', 'M', 'L', 'XL', 'Free Size'];
-
-  const handleColorQtyChange = (color: string, qty: number) => {
-    setColorQuantities((prev) => ({
-      ...prev,
-      [color]: Math.max(0, isNaN(qty) ? 0 : qty),
-    }));
-  };
-
-  const totalSelectedForProduct = Object.values(colorQuantities).reduce(
-    (acc, curr) => acc + (curr > 0 ? curr : 0),
-    0
   );
 
+  const availableSizes = Array.from(
+    new Set((product.variants || []).map((v) => v.size).filter(Boolean))
+  );
+
+  const updateQuantity = (nextQty: number) => {
+    const safeQty = Math.max(0, Math.floor(Number.isFinite(nextQty) ? nextQty : 0));
+    setQuantity(safeQty);
+    setQuantityInput(String(safeQty));
+  };
+
+  const handleQuantityInputChange = (raw: string) => {
+    if (raw.trim() === '') {
+      setQuantityInput('');
+      setQuantity(0);
+      return;
+    }
+
+    const numeric = Number(raw);
+    if (!Number.isFinite(numeric) || numeric <= 0) {
+      setQuantity(0);
+      setQuantityInput('0');
+      return;
+    }
+
+    const whole = Math.floor(numeric);
+    setQuantity(whole);
+    setQuantityInput(String(whole));
+  };
+
   const handleAddToRfq = () => {
-    const itemsToAdd: any[] = [];
-    for (const [col, qty] of Object.entries(colorQuantities)) {
-      if (qty > 0) {
-        itemsToAdd.push({
-          productId: product.id,
-          product,
-          color: col,
-          size: selectedSize || 'M',
-          quantity: qty,
-          targetPriceNote,
-        });
-      }
-    }
+    if (quantity <= 0) return;
 
-    if (itemsToAdd.length === 0) {
-      const firstColor = colors[0] || 'Standard Production';
-      itemsToAdd.push({
-        productId: product.id,
-        product,
-        color: firstColor,
-        size: selectedSize || 'M',
-        quantity: 1,
-        targetPriceNote,
-      });
-      setColorQuantities({ [firstColor]: 1 });
-    }
+    addItem({
+      productId: product.id,
+      product,
+      color: 'Standard Assortment',
+      size: 'Assorted',
+      quantity,
+    });
 
-    addItems(itemsToAdd);
-
-    const totalAdded = itemsToAdd.reduce((sum, it) => sum + it.quantity, 0);
-    const addedSummary = itemsToAdd.map((i) => `${i.color}: ${i.quantity} pcs`).join(', ');
-
-    setAddedToast(`Added ${totalAdded} pcs (${addedSummary}) of ${product.title} to your wholesale cart.`);
+    setAddedToast(
+      `Added ${quantity} ${quantity === 1 ? 'pc' : 'pcs'} of ${product.title} to your wholesale cart.`
+    );
     setTimeout(() => setAddedToast(null), 4000);
-
-    setColorQuantities({});
     openCart();
   };
 
+  const formattedWholesalePrice = product.show_price
+    ? formatWholesalePrice(product.wholesale_price, product.price_currency)
+    : null;
+
   const getWhatsAppProductLink = () => {
     const phoneNumber = '+919601193420';
-    let text = `*iQueen Lifestyle — Wholesale RFQ*\n`;
-    text += `Style: *${product.title}* (SKU: ${product.sku})\n`;
-    text += `Category: ${product.category}\n`;
-    text += `Fabric: ${product.fabric}\n`;
-    text += `Size: ${selectedSize || 'Standard'}\n`;
+    const requestedQty = quantity > 0 ? quantity : 100;
+    const lines: string[] = [
+      'iQueen Lifestyle – Wholesale RFQ',
+      '',
+      `Style: ${product.title}`,
+      `SKU: ${product.sku}`,
+      `Category: ${product.category}`,
+    ];
 
-    const activeColorLines = Object.entries(colorQuantities).filter(([_, q]) => q > 0);
-    if (activeColorLines.length > 0) {
-      text += `Colours & Quantities:\n`;
-      activeColorLines.forEach(([c, q]) => {
-        text += `  • ${c}: ${q} pcs\n`;
-      });
-      text += `Total Style Qty: ${totalSelectedForProduct} pcs\n`;
-    } else {
-      text += `Requested Quantity: 50 pcs (Sample Batch)\n`;
+    if (product.fabric) {
+      lines.push(`Fabric: ${product.fabric}`);
+    }
+    if (formattedWholesalePrice) {
+      lines.push(`Wholesale Price: ${formattedWholesalePrice}`);
     }
 
-    if (targetPriceNote) text += `Note: ${targetPriceNote}\n`;
-    text += `\nPlease provide FOB/CIF pricing and production schedule for our wholesale order.`;
-    return `https://wa.me/${phoneNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(text)}`;
+    lines.push('', `Requested Quantity: ${requestedQty} pieces`);
+
+    if (typeof window !== 'undefined' && window.location?.href) {
+      lines.push(`Product URL: ${window.location.href}`);
+    }
+
+    lines.push(
+      '',
+      'Please provide FOB/CIF pricing and production schedule for our wholesale order.',
+      '',
+      'I would also like to discuss possible customisations, including size distribution, colour distribution, target pricing and export packaging.',
+      '',
+      'Thank you.'
+    );
+
+    return `https://wa.me/${phoneNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+      lines.join('\n')
+    )}`;
   };
 
   return (
@@ -262,7 +267,7 @@ export default function ProductDetailPage() {
           )}
         </div>
 
-        {/* Right: Garment Overview, Multi-Color Quantities & Add to Cart */}
+        {/* Right: Garment Overview, Read-Only Variant Info, Quantity Selection & Actions */}
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-2 border-b border-charcoal-200 pb-4">
             <div className="flex items-center gap-2">
@@ -270,196 +275,198 @@ export default function ProductDetailPage() {
                 Export Grade Western Wear
               </span>
               <span className="text-[10px] font-semibold text-charcoal-500">
-                Direct Surat Factory
+                Direct From Factory
               </span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-charcoal-900">
               {product.title}
             </h1>
+            {formattedWholesalePrice && (
+              <div className="inline-flex items-baseline gap-2 px-3 py-1.5 rounded-lg bg-champagne-50 border border-gold-300">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-charcoal-600">
+                  Wholesale Price:
+                </span>
+                <span className="text-base sm:text-lg font-bold font-mono text-charcoal-900">
+                  {formattedWholesalePrice}
+                </span>
+              </div>
+            )}
             <p className="text-xs sm:text-sm text-charcoal-600 leading-relaxed">
               {product.description}
             </p>
           </div>
 
-          {/* Combined Cart MOQ Notice */}
-          <div className="p-3.5 bg-champagne-50 border border-gold-300 rounded-lg space-y-1">
-            <div className="flex items-center justify-between">
+          {/* Read-Only Product Size & Colour Information */}
+          <div className="p-4 bg-white border border-charcoal-200 rounded-xl space-y-3 shadow-2xs">
+            <div className="flex items-center justify-between gap-2 border-b border-charcoal-100 pb-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-charcoal-900">
-                <Globe className="w-4 h-4 text-gold-600" />
-                <span>Wholesale MOQ: 100 Pieces Across Entire Cart</span>
+                <Palette className="w-4 h-4 text-gold-600" />
+                <span>Product Availability &amp; Specifications</span>
               </div>
-              <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                Mix &amp; Match
+              <span className="text-[10px] font-medium text-charcoal-500">
+                Read-only details
               </span>
             </div>
-            <p className="text-[11px] text-charcoal-600 leading-relaxed">
-              Order any quantity of this product (from 1 pc upward). Combine with other styles, colours, and sizes to reach the 100-piece cart threshold.
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <div className="text-[11px] font-semibold text-charcoal-600 mb-1.5">
+                  Available Sizes
+                </div>
+                {availableSizes.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableSizes.map((sz) => (
+                      <span
+                        key={sz}
+                        className="inline-flex items-center px-2.5 py-1 rounded-md bg-charcoal-50 border border-charcoal-200 text-[11px] font-semibold text-charcoal-800"
+                      >
+                        {sz}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-charcoal-600">
+                    Standard Export Assortment (Customisable via WhatsApp)
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <div className="text-[11px] font-semibold text-charcoal-600 mb-1.5">
+                  Available Colours
+                </div>
+                {availableColors.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableColors.map((col) => (
+                      <span
+                        key={col}
+                        className="inline-flex items-center px-2.5 py-1 rounded-md bg-champagne-50 border border-gold-200 text-[11px] font-semibold text-charcoal-800"
+                      >
+                        {col}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-charcoal-600">
+                    Standard Colourway (Customisable via WhatsApp)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <p className="text-[11px] text-charcoal-500 leading-relaxed pt-1">
+              Need custom size ratios or specific colour assortments? Use the{' '}
+              <span className="font-semibold text-charcoal-700">WhatsApp Quote</span> button below to discuss your production breakdown directly with our team.
             </p>
           </div>
 
-          {/* Configuration Form */}
-          <div className="space-y-5 bg-charcoal-50/70 p-4 sm:p-5 rounded-xl border border-charcoal-200">
-            {/* Size Selector */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-charcoal-800">
-                  Select Size Grade *
+          {/* Dedicated Quantity Selection Section */}
+          <div className="space-y-5 bg-charcoal-50/80 p-4 sm:p-5 rounded-xl border border-charcoal-200 shadow-xs">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="wholesale-quantity-input"
+                  className="text-sm font-bold text-charcoal-900"
+                >
+                  Select Order Quantity *
                 </label>
-                <span className="text-[11px] text-gold-700">
-                  Standard UK / EU / US Grading
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {sizes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSelectedSize(s)}
-                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-md border transition cursor-pointer min-w-[44px] ${
-                      selectedSize === s
-                        ? 'bg-charcoal-900 text-white border-charcoal-900 shadow-sm'
-                        : 'bg-white text-charcoal-700 border-charcoal-300 hover:border-gold-500'
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Multi-Color Selection & Quantity Steppers */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-semibold text-charcoal-800">
-                  Select Colours &amp; Quantities *
-                </label>
-                <span className="text-[10px] text-charcoal-500">
-                  Multi-colour selection enabled
+                <span className="text-[11px] font-medium text-gold-700 bg-gold-50 border border-gold-200 px-2 py-0.5 rounded">
+                  Total pieces for this style
                 </span>
               </div>
 
-              <div className="space-y-2.5">
-                {colors.map((color) => {
-                  const currentQty = colorQuantities[color] || 0;
-                  const isSelected = currentQty > 0;
+              {/* Quick Quantity Presets */}
+              <div>
+                <div className="text-[11px] font-medium text-charcoal-600 mb-2">
+                  Quick Quantity Options
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {QUICK_QUANTITY_PRESETS.map((preset) => {
+                    const isActive = quantity === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => updateQuantity(preset)}
+                        aria-pressed={isActive}
+                        className={`py-2.5 px-3 rounded-lg border text-xs font-bold font-mono transition cursor-pointer ${
+                          isActive
+                            ? 'bg-charcoal-900 text-white border-charcoal-900 shadow-sm ring-2 ring-gold-400/70'
+                            : 'bg-white text-charcoal-800 border-charcoal-300 hover:border-gold-500 hover:bg-champagne-50'
+                        }`}
+                      >
+                        {preset} pcs
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                  return (
-                    <div
-                      key={color}
-                      className={`p-3 rounded-lg border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                        isSelected
-                          ? 'bg-white border-gold-400 shadow-xs ring-1 ring-gold-200'
-                          : 'bg-white/80 border-charcoal-200 opacity-90'
-                      }`}
+              {/* Custom Quantity Input with - / + Controls */}
+              <div>
+                <div className="text-[11px] font-medium text-charcoal-600 mb-2">
+                  Custom Quantity (whole pieces)
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex items-center border border-charcoal-300 rounded-lg overflow-hidden bg-white shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(Math.max(0, quantity - 1))}
+                      disabled={quantity <= 0}
+                      className="w-11 h-11 flex items-center justify-center text-charcoal-800 hover:bg-charcoal-100 disabled:opacity-40 disabled:cursor-not-allowed text-base font-bold cursor-pointer active:bg-charcoal-200 transition"
+                      aria-label="Decrease quantity by 1"
                     >
-                      {/* Colour Checkbox & Label */}
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={(e) => {
-                            handleColorQtyChange(color, e.target.checked ? (currentQty || 1) : 0);
-                          }}
-                          className="w-4 h-4 rounded text-gold-600 focus:ring-gold-500 cursor-pointer"
-                        />
-                        <div>
-                          <div className="text-xs font-bold text-charcoal-900">
-                            {color}
-                          </div>
-                          <div className="text-[10px] text-charcoal-500">
-                            {isSelected ? `${currentQty} pc${currentQty === 1 ? '' : 's'} selected` : 'Tap checkbox to add this colour'}
-                          </div>
-                        </div>
-                      </div>
+                      -
+                    </button>
+                    <input
+                      id="wholesale-quantity-input"
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      value={quantityInput}
+                      onChange={(e) => handleQuantityInputChange(e.target.value)}
+                      onBlur={() => setQuantityInput(String(quantity))}
+                      aria-label="Order quantity in pieces"
+                      className="w-24 sm:w-28 h-11 text-center text-sm font-bold text-charcoal-900 border-x border-charcoal-200 focus:outline-none focus:bg-champagne-50/40 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(quantity + 1)}
+                      className="w-11 h-11 flex items-center justify-center text-charcoal-800 hover:bg-charcoal-100 text-base font-bold cursor-pointer active:bg-charcoal-200 transition"
+                      aria-label="Increase quantity by 1"
+                    >
+                      +
+                    </button>
+                  </div>
 
-                      {/* Quantity Stepper & Presets */}
-                      <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                        {/* Quick Presets */}
-                        <div className="flex items-center gap-1">
-                          {[1, 10, 25, 50].map((preset) => (
-                            <button
-                              key={preset}
-                              type="button"
-                              onClick={() => handleColorQtyChange(color, preset)}
-                              className={`text-[10px] px-2 py-1 rounded border transition cursor-pointer font-mono ${
-                                currentQty === preset
-                              ? 'bg-charcoal-900 text-white border-charcoal-900 font-bold'
-                              : 'bg-charcoal-50 text-charcoal-600 border-charcoal-200 hover:bg-gold-50'
-                              }`}
-                            >
-                              {preset}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Stepper with touch-friendly buttons (step by 1 piece) */}
-                        <div className="flex items-center border border-charcoal-300 rounded-md overflow-hidden bg-white shadow-xs">
-                          <button
-                            type="button"
-                            onClick={() => handleColorQtyChange(color, Math.max(0, currentQty - 1))}
-                            className="w-9 h-8 flex items-center justify-center text-charcoal-700 hover:bg-charcoal-100 text-sm font-bold cursor-pointer active:bg-charcoal-200"
-                            aria-label={`Decrease ${color} quantity`}
-                          >
-                            -
-                          </button>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={currentQty}
-                            onChange={(e) => {
-                              const val = parseInt(e.target.value);
-                              handleColorQtyChange(color, isNaN(val) ? 0 : Math.max(0, val));
-                            }}
-                            className="w-12 text-center text-xs font-bold py-1 focus:outline-none font-mono"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleColorQtyChange(color, currentQty + 1)}
-                            className="w-9 h-8 flex items-center justify-center text-charcoal-700 hover:bg-charcoal-100 text-sm font-bold cursor-pointer active:bg-charcoal-200"
-                            aria-label={`Increase ${color} quantity`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                  <div className="text-xs text-charcoal-600">
+                    <span className="font-semibold text-charcoal-900 font-mono">
+                      {quantity}
+                    </span>{' '}
+                    {quantity === 1 ? 'piece' : 'pieces'} selected
+                  </div>
+                </div>
+                {quantity <= 0 && (
+                  <p className="text-[11px] text-amber-700 mt-1.5 font-medium">
+                    Enter at least 1 piece or pick a quick preset to add this style to your wholesale cart.
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Target Price Note */}
-            <div>
-              <label className="text-xs font-semibold text-charcoal-800 block mb-1">
-                Target Price / Export Packaging Note (Optional)
-              </label>
-              <input
-                type="text"
-                value={targetPriceNote}
-                onChange={(e) => setTargetPriceNote(e.target.value)}
-                placeholder="e.g. Target FOB $25/pc, hanger packing, custom washcare labels"
-                className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded-lg bg-white focus:border-gold-500 focus:outline-none"
-              />
-            </div>
-
-            {/* Style Quantity Summary & Combined Cart Preview */}
+            {/* Style Quantity Summary */}
             <div className="p-3 bg-white rounded-lg border border-gold-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
               <div>
                 <span className="text-charcoal-500">Selected for this style: </span>
-                <strong className="text-charcoal-900 font-bold">
-                  {totalSelectedForProduct} pieces
+                <strong className="text-charcoal-900 font-bold font-mono">
+                  {quantity} {quantity === 1 ? 'piece' : 'pieces'}
                 </strong>
-                <span className="text-charcoal-400 text-[10px] block sm:inline sm:ml-2">
-                  across {Object.values(colorQuantities).filter((q) => q > 0).length} variant(s)
-                </span>
               </div>
-              <div className="text-[11px] font-medium">
-                <span className="text-charcoal-500">Cart Total after adding: </span>
-                <span className={`font-bold font-mono ${
-                  totalUnits + totalSelectedForProduct >= 100 ? 'text-emerald-700' : 'text-gold-700'
-                }`}>
-                  {totalUnits + totalSelectedForProduct} / 100 pcs
+              <div className="text-[11px] font-medium text-charcoal-600">
+                Current Wholesale Cart:{' '}
+                <span className="font-bold font-mono text-charcoal-900">
+                  {totalUnits} {totalUnits === 1 ? 'pc' : 'pcs'}
                 </span>
               </div>
             </div>
@@ -469,13 +476,14 @@ export default function ProductDetailPage() {
               <button
                 type="button"
                 onClick={handleAddToRfq}
-                className="flex-1 py-3.5 bg-charcoal-900 hover:bg-gold-600 text-white font-semibold text-xs tracking-wider uppercase rounded-lg transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95"
+                disabled={quantity <= 0}
+                className="flex-1 py-3.5 bg-charcoal-900 hover:bg-gold-600 disabled:bg-charcoal-300 disabled:cursor-not-allowed text-white font-semibold text-xs tracking-wider uppercase rounded-lg transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95"
               >
                 <ShoppingBag className="w-4 h-4 text-gold-400" />
                 <span>
-                  {totalSelectedForProduct > 0
-                    ? `Add to Wholesale Cart (${totalSelectedForProduct} ${totalSelectedForProduct === 1 ? 'pc' : 'pcs'})`
-                    : 'Add 1 pc to Cart'}
+                  {quantity > 0
+                    ? `Add to Wholesale Cart (${quantity} ${quantity === 1 ? 'pc' : 'pcs'})`
+                    : 'Select Quantity to Add'}
                 </span>
               </button>
 
@@ -532,9 +540,9 @@ export default function ProductDetailPage() {
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Length &amp; Fit</td>
+                    <td className="px-3 sm:px-4 py-2.5 font-semibold text-charcoal-700">Fit Type</td>
                     <td className="px-3 sm:px-4 py-2.5 text-charcoal-900">
-                      {product.garment_length || 'Standard'} &bull; {product.fit_type || 'Regular Fit'}
+                      {product.fit_type || 'Regular Fit'}
                     </td>
                   </tr>
                   <tr className="bg-charcoal-50/50">
@@ -553,10 +561,10 @@ export default function ProductDetailPage() {
         <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
           <div>
             <div className="text-[11px] font-bold text-charcoal-900">
-              {totalSelectedForProduct > 0 ? `${totalSelectedForProduct} pcs selected` : 'Select quantity'}
+              {quantity > 0 ? `${quantity} ${quantity === 1 ? 'pc' : 'pcs'} selected` : 'Select quantity'}
             </div>
             <div className="text-[10px] text-charcoal-500 font-mono">
-              Cart: {totalUnits} / 100 pcs
+              Cart: {totalUnits} pcs
             </div>
           </div>
 
@@ -564,10 +572,11 @@ export default function ProductDetailPage() {
             <button
               type="button"
               onClick={handleAddToRfq}
-              className="py-2.5 px-4 bg-charcoal-900 hover:bg-gold-600 text-white font-bold text-xs uppercase tracking-wider rounded-lg transition flex items-center gap-1.5 shadow-md active:scale-95"
+              disabled={quantity <= 0}
+              className="py-2.5 px-4 bg-charcoal-900 hover:bg-gold-600 disabled:bg-charcoal-300 disabled:cursor-not-allowed text-white font-bold text-xs uppercase tracking-wider rounded-lg transition flex items-center gap-1.5 shadow-md active:scale-95"
             >
               <ShoppingBag className="w-3.5 h-3.5 text-gold-400" />
-              <span>Add to Cart</span>
+              <span>{quantity > 0 ? `Add (${quantity} pcs)` : 'Add to Cart'}</span>
             </button>
 
             <button

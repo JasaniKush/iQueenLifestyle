@@ -70,12 +70,16 @@ export async function POST(request: Request) {
     const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
     let publicUrl = `/uploads/images/${safeName}`;
+    let savedLocally = false;
+    let savedToSupabase = false;
+    let supabaseErrorMsg: string | null = null;
 
     // Save locally when filesystem is writable
     try {
       const imageDir = path.join(process.cwd(), 'public', 'uploads', 'images');
       fs.mkdirSync(imageDir, { recursive: true });
       fs.writeFileSync(path.join(imageDir, safeName), buffer);
+      savedLocally = true;
     } catch (fsErr) {
       console.warn('[Upload Image] Local filesystem write skipped:', fsErr);
     }
@@ -94,11 +98,26 @@ export async function POST(request: Request) {
           const { data: pubData } = client.storage.from('product-images').getPublicUrl(safeName);
           if (pubData?.publicUrl) {
             publicUrl = pubData.publicUrl;
+            savedToSupabase = true;
           }
+        } else {
+          supabaseErrorMsg = storageErr.message;
         }
       } catch (storageErr) {
+        supabaseErrorMsg = storageErr instanceof Error ? storageErr.message : String(storageErr);
         console.warn('[Upload Image] Supabase storage upload fallback:', storageErr);
       }
+    }
+
+    if (!savedLocally && !savedToSupabase) {
+      return NextResponse.json(
+        {
+          error: supabaseErrorMsg
+            ? `Image storage upload failed: ${supabaseErrorMsg}`
+            : 'Unable to store image: neither local disk nor Supabase Storage is writable.',
+        },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({

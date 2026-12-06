@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AdminNav } from '@/components/layout/AdminNav';
+import { formatWholesalePrice } from '@/lib/price-utils';
 import { Product, ProductStatus } from '@/types/database';
 import {
   Plus,
@@ -30,6 +31,38 @@ export default function AdminProductsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [togglingPriceId, setTogglingPriceId] = useState<string | null>(null);
+
+  const handleToggleProductPrice = async (prod: Product) => {
+    const nextVal = !Boolean(prod.show_price);
+    try {
+      setTogglingPriceId(prod.id);
+      const res = await fetch(`/api/products/${prod.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-email': 'admin@iqueenlifestyle.com',
+        },
+        body: JSON.stringify({ show_price: nextVal }),
+      });
+      if (res.ok) {
+        setProducts((prev) =>
+          prev.map((item) => (item.id === prod.id ? { ...item, show_price: nextVal } : item))
+        );
+        setActionMessage(
+          `Customer price for "${prod.title}" turned ${nextVal ? 'ON' : 'OFF'}.`
+        );
+        setTimeout(() => setActionMessage(null), 3000);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || 'Failed to update product price toggle.');
+      }
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Failed to update product price toggle.');
+    } finally {
+      setTogglingPriceId(null);
+    }
+  };
 
   useEffect(() => {
     fetchProducts();
@@ -292,6 +325,7 @@ export default function AdminProductsPage() {
                     <th className="px-4 py-3">Category</th>
                     <th className="px-4 py-3">Fabric & Specs</th>
                     <th className="px-4 py-3">AI Confidence & Provenance</th>
+                    <th className="px-4 py-3">Price View</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
@@ -378,6 +412,42 @@ export default function AdminProductsPage() {
                         ) : (
                           <span className="text-charcoal-400 text-[11px]">Manual Entry</span>
                         )}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={Boolean(p.show_price)}
+                            aria-label={`Toggle price visibility for ${p.title}`}
+                            disabled={togglingPriceId === p.id}
+                            onClick={() => handleToggleProductPrice(p)}
+                            className={`relative inline-flex h-5 w-10 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                              p.show_price ? 'bg-emerald-600' : 'bg-charcoal-300'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                p.show_price ? 'translate-x-5' : 'translate-x-1'
+                              }`}
+                            />
+                          </button>
+                          <div className="text-[10px]">
+                            <span
+                              className={`font-bold uppercase block ${
+                                p.show_price ? 'text-emerald-700' : 'text-charcoal-500'
+                              }`}
+                            >
+                              {p.show_price ? 'ON' : 'OFF'}
+                            </span>
+                            {formatWholesalePrice(p.wholesale_price, p.price_currency) && (
+                              <span className="font-mono text-charcoal-700">
+                                {formatWholesalePrice(p.wholesale_price, p.price_currency)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </td>
 
                       <td className="px-4 py-3">

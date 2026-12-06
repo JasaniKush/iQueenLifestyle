@@ -41,6 +41,10 @@ export async function GET(request: Request) {
         images: p.images?.slice(0, 1),
         is_featured: p.is_featured,
         variants: p.variants,
+        show_price: Boolean(p.show_price),
+        ...(p.show_price && p.wholesale_price
+          ? { wholesale_price: p.wholesale_price, price_currency: p.price_currency }
+          : {}),
       }));
       return NextResponse.json({ products: publicTeasers });
     }
@@ -59,6 +63,20 @@ export async function GET(request: Request) {
         waist_measurements: undefined,
         hip_measurements: undefined,
       }));
+    }
+
+    // Per-product price visibility: for non-admin responses, hide prices on any product with show_price OFF
+    if (!isAdmin) {
+      products = products.map((p) =>
+        p.show_price
+          ? { ...p, show_price: true }
+          : {
+              ...p,
+              show_price: false,
+              wholesale_price: undefined,
+              price_currency: undefined,
+            }
+      );
     }
 
     return NextResponse.json({ products });
@@ -117,6 +135,13 @@ export async function POST(request: Request) {
     if (body.title) body.title = sanitizeHtml(body.title);
     if (body.description) body.description = sanitizeHtml(body.description);
     if (body.fabric) body.fabric = sanitizeHtml(body.fabric);
+    if (body.wholesale_price !== undefined) {
+      body.wholesale_price = sanitizeHtml(String(body.wholesale_price));
+    }
+    if (body.price_currency !== undefined) {
+      body.price_currency = sanitizeHtml(String(body.price_currency));
+    }
+    body.show_price = Boolean(body.show_price ?? false);
 
     const product = await dataStore.createProduct(body);
 

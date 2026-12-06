@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdminNav } from '@/components/layout/AdminNav';
 import { SiteSettings } from '@/types/database';
 import { initialSiteSettings } from '@/lib/sample-data';
@@ -11,6 +11,26 @@ export default function AdminSettingsPage() {
   const { user, adminChangePassword } = useAuth();
   const [settings, setSettings] = useState<SiteSettings>(initialSiteSettings);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const res = await fetch('/api/admin/settings');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.settings) {
+            setSettings({
+              ...initialSiteSettings,
+              ...data.settings,
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load site settings:', err);
+      }
+    };
+    loadSettings();
+  }, []);
 
   // Password change state
   const [currentPassword, setCurrentPassword] = useState('');

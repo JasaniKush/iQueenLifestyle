@@ -32,6 +32,16 @@ export async function GET(
       };
     }
 
+    // Per-product price visibility: hide price fields from non-admin responses when this product's show_price is OFF
+    if (!isAdmin && !product.show_price) {
+      sanitizedProduct = {
+        ...sanitizedProduct,
+        show_price: false,
+        wholesale_price: undefined,
+        price_currency: undefined,
+      };
+    }
+
     return NextResponse.json({
       product: sanitizedProduct,
       isRestricted: !isAdmin && !isApprovedBuyer,

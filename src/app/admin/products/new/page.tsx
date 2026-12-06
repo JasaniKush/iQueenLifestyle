@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AdminNav } from '@/components/layout/AdminNav';
+import { PerProductPriceControl } from '@/components/admin/PerProductPriceControl';
 import { ArrowLeft, CheckCircle, X, Plus, UploadCloud, Loader2, GripVertical, AlertTriangle } from 'lucide-react';
 
 interface UploadedProductImage {
@@ -28,8 +29,10 @@ export default function NewProductPage() {
     neckline: '',
     sleeve_type: '',
     sleeve_length: '',
-    garment_length: '',
     fit_type: 'Regular Tailored',
+    wholesale_price: '',
+    price_currency: 'INR',
+    show_price: false,
     status: 'published' as 'published' | 'draft' | 'pending_review',
     is_featured: false,
   });
@@ -183,8 +186,10 @@ export default function NewProductPage() {
           neckline: formData.neckline,
           sleeve_type: formData.sleeve_type,
           sleeve_length: formData.sleeve_length,
-          garment_length: formData.garment_length,
           fit_type: formData.fit_type,
+          wholesale_price: formData.wholesale_price.trim() || undefined,
+          price_currency: formData.price_currency,
+          show_price: formData.show_price,
           measurement_unit: 'cm',
           status: formData.status,
           is_featured: formData.is_featured,
@@ -346,6 +351,16 @@ export default function NewProductPage() {
             />
           </div>
 
+          {/* Per-Product Custom Price Toggle (Default OFF) */}
+          <PerProductPriceControl
+            showPrice={formData.show_price}
+            price={formData.wholesale_price}
+            currency={formData.price_currency}
+            onToggleShowPrice={(next) => setFormData({ ...formData, show_price: next })}
+            onChangePrice={(val) => setFormData({ ...formData, wholesale_price: val })}
+            onChangeCurrency={(val) => setFormData({ ...formData, price_currency: val })}
+          />
+
           {/* Product Images Upload + Cursor Drag-and-Drop Reorder */}
           <div className="p-4 rounded-xl border border-charcoal-200 bg-charcoal-50/40 space-y-3">
             <div className="flex items-center justify-between">
@@ -481,8 +496,8 @@ export default function NewProductPage() {
             )}
           </div>
 
-          {/* Neckline + Sleeve + Garment Length */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Neckline + Sleeve Type */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-charcoal-800 mb-1">
                 Neckline
@@ -505,19 +520,6 @@ export default function NewProductPage() {
                 value={formData.sleeve_type}
                 onChange={(e) => setFormData({ ...formData, sleeve_type: e.target.value })}
                 placeholder="e.g. Bishop Sleeve"
-                className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-charcoal-800 mb-1">
-                Garment Length
-              </label>
-              <input
-                type="text"
-                value={formData.garment_length}
-                onChange={(e) => setFormData({ ...formData, garment_length: e.target.value })}
-                placeholder="e.g. 120 cm (Midi)"
                 className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500"
               />
             </div>

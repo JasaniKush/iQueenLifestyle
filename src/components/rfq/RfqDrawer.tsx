@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useRfq } from '@/lib/rfq-context';
 import { useAuth } from '@/lib/auth-context';
+import { formatWholesalePrice } from '@/lib/price-utils';
 import {
   X,
   Trash2,
@@ -184,19 +185,24 @@ export const RfqDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
             ) : (
               <>
                 {/* Live Combined Cart MOQ Progress Bar */}
-                <div className="p-3.5 sm:p-4 rounded-xl border bg-white shadow-xs space-y-2">
-                  <div className="flex items-center justify-between">
+                <div className="p-3.5 sm:p-4 rounded-xl border border-gold-300 bg-champagne-50/70 shadow-xs space-y-2">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-charcoal-400 block">
-                        Combined Cart MOQ (100 Pcs Min)
-                      </span>
-                      <h4 className={`font-serif text-sm font-bold ${
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gold-800">
+                          Wholesale MOQ: 100 Pieces Across Entire Cart
+                        </span>
+                        <span className="text-[9px] font-semibold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">
+                          Mix &amp; Match
+                        </span>
+                      </div>
+                      <h4 className={`font-serif text-sm font-bold mt-0.5 ${
                         moqStatus.isReached ? 'text-emerald-700' : 'text-charcoal-900'
                       }`}>
                         {moqStatus.title}
                       </h4>
                     </div>
-                    <span className={`text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                    <span className={`text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                       moqStatus.isReached
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                         : 'bg-gold-50 text-gold-900 border border-gold-300'
@@ -220,8 +226,8 @@ export const RfqDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                   <p className="text-[11px] text-charcoal-600 leading-tight">
                     {moqStatus.subtitle}
                   </p>
-                  <p className="text-[10px] text-charcoal-400 italic">
-                    Combine any styles, colours, or sizes to reach the 100-piece export minimum.
+                  <p className="text-[10px] text-charcoal-500">
+                    Order any quantity of this product and combine multiple styles in your wholesale cart to reach the 100-piece cart MOQ.
                   </p>
                 </div>
 
@@ -265,13 +271,30 @@ export const RfqDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                         <h4 className="text-xs font-bold text-charcoal-900 truncate">
                           {item.product.title}
                         </h4>
-                        <div className="text-[10px] sm:text-[11px] font-mono text-gold-700">
-                          SKU: {item.product.sku}
+                        <div className="text-[10px] sm:text-[11px] font-mono text-gold-700 flex flex-wrap items-center gap-2">
+                          <span>SKU: {item.product.sku}</span>
+                          {item.product.show_price &&
+                            formatWholesalePrice(item.product.wholesale_price, item.product.price_currency) && (
+                              <span className="px-1.5 py-0.2 rounded bg-champagne-50 border border-gold-200 text-charcoal-900 font-bold">
+                                {formatWholesalePrice(item.product.wholesale_price, item.product.price_currency)}
+                              </span>
+                            )}
                         </div>
-                        <div className="text-[11px] text-charcoal-600 mt-0.5 flex flex-wrap gap-2">
-                          <span>Colour: <strong className="text-charcoal-800">{item.color}</strong></span>
-                          <span>Size: <strong className="text-charcoal-800">{item.size}</strong></span>
-                        </div>
+                        {item.color === 'Standard Assortment' && item.size === 'Assorted' ? (
+                          <div className="text-[11px] text-charcoal-600 mt-0.5 flex flex-wrap items-center gap-1.5">
+                            {item.product.category && (
+                              <span className="bg-charcoal-100 text-charcoal-700 px-1.5 py-0.5 rounded font-medium">
+                                {item.product.category}
+                              </span>
+                            )}
+                            <span>Wholesale Bulk Order &bull; Customisation via WhatsApp</span>
+                          </div>
+                        ) : (
+                          <div className="text-[11px] text-charcoal-600 mt-0.5 flex flex-wrap gap-2">
+                            <span>Colour: <strong className="text-charcoal-800">{item.color}</strong></span>
+                            <span>Size: <strong className="text-charcoal-800">{item.size}</strong></span>
+                          </div>
+                        )}
 
                         {/* Quantity Stepper with 44px touch targets */}
                         <div className="flex items-center gap-2 mt-2">

@@ -11,6 +11,7 @@ import path from 'path';
 import fs from 'fs';
 import { dataStore } from '@/lib/data-store';
 import { verifyRequest, safeError } from '@/lib/server-auth';
+import { isSupabaseConfigured, getServiceSupabase } from '@/lib/supabase';
 import { extractSafeIp, recordAdminAuditEvent } from '@/lib/admin-monitoring';
 
 export const runtime = 'nodejs';
@@ -75,16 +76,78 @@ export async function POST(
       );
     }
 
-    // Save to disk
-    const imageDir = path.join(process.cwd(), 'public', 'uploads', 'images');
-    fs.mkdirSync(imageDir, { recursive: true });
-
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
     const safeName = `${Date.now()}-${params.id}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-    const diskPath = path.join(imageDir, safeName);
-    fs.writeFileSync(diskPath, buffer);
-    const publicUrl = `/uploads/images/${safeName}`;
+
+    let publicUrl = `/uploads/images/${safeName}`;
+    let storagePath = publicUrl;
+    let savedLocally = false;
+    let savedToSupabase = false;
+    let supabaseErrorMsg: string | null = null;
+
+    // 1. Save locally when filesystem is writable (local dev / VPS)
+    try {
+      const imageDir = path.join(process.cwd(), 'public', 'uploads', 'images');
+      fs.mkdirSync(imageDir, { recursive: true });
+      const diskPath = path.join(imageDir, safeName);
+      fs.writeFileSync(diskPath, buffer);
+      savedLocally = true;
+    } catch (fsErr) {
+      console.warn('[Product Image Upload] Local filesystem not writable (expected on Vercel):', fsErr);
+    }
+
+    // 2. Upload to Supabase Storage when configured (required for Vercel serverless)
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const ext = path.extname(file.name).toLowerCase();
+        const contentType =
+          file.type ||
+          (ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg');
+
+        let { error: storageErr } = await client.storage
+          .from('product-images')
+          .upload(safeName, buffer, {
+            contentType,
+            upsert: true,
+          });
+
+        if (storageErr && /bucket/i.test(storageErr.message)) {
+          await client.storage.createBucket('product-images', { public: true }).catch(() => {});
+          const retryRes = await client.storage
+            .from('product-images')
+            .upload(safeName, buffer, { contentType, upsert: true });
+          storageErr = retryRes.error;
+        }
+
+        if (!storageErr) {
+          const { data: pubData } = client.storage.from('product-images').getPublicUrl(safeName);
+          if (pubData?.publicUrl) {
+            publicUrl = pubData.publicUrl;
+            storagePath = safeName;
+            savedToSupabase = true;
+          }
+        } else {
+          supabaseErrorMsg = storageErr.message;
+          console.warn('[Product Image Upload] Supabase storage error:', storageErr);
+        }
+      } catch (storageErr) {
+        supabaseErrorMsg = storageErr instanceof Error ? storageErr.message : String(storageErr);
+        console.warn('[Product Image Upload] Supabase upload failed:', storageErr);
+      }
+    }
+
+    if (!savedLocally && !savedToSupabase) {
+      return NextResponse.json(
+        {
+          error: supabaseErrorMsg
+            ? `Image storage upload failed: ${supabaseErrorMsg}`
+            : 'Unable to persist image: neither local disk nor Supabase Storage is writable.',
+        },
+        { status: 500 }
+      );
+    }
 
     // Update product images in the data store
     const currentImages = product.images || [];
@@ -99,7 +162,7 @@ export async function POST(
       id: `img-${Date.now()}`,
       product_id: params.id,
       image_url: publicUrl,
-      storage_path: diskPath,
+      storage_path: storagePath,
       is_primary: isPrimary || currentImages.length === 0,
       display_order: currentImages.length + 1,
       alt_text: `${product.title} — uploaded image`,

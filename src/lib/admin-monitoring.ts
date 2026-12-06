@@ -1041,6 +1041,9 @@ export function computeProductChanges(prev: Product, next: Product): FieldChange
   compare('sleeve_length', 'Sleeve Length', prev.sleeve_length, next.sleeve_length);
   compare('garment_length', 'Garment Length', prev.garment_length, next.garment_length);
   compare('fit_type', 'Fit Type', prev.fit_type, next.fit_type);
+  compare('wholesale_price', 'Wholesale Price', prev.wholesale_price, next.wholesale_price);
+  compare('price_currency', 'Price Currency', prev.price_currency, next.price_currency);
+  compare('show_price', 'Show Price on Product', prev.show_price ? 'ON' : 'OFF', next.show_price ? 'ON' : 'OFF');
   compare('status', 'Availability / Status', prev.status, next.status);
   compare('is_featured', 'Featured Visibility', prev.is_featured ? 'Yes' : 'No', next.is_featured ? 'Yes' : 'No');
   compare('sizes', 'Available Sizes', normalizeUniqueVariantValues(prev, 'size'), normalizeUniqueVariantValues(next, 'size'));

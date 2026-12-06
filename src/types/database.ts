@@ -100,6 +100,9 @@ export interface Product {
   hip_measurements?: string;
   other_measurements?: string;
   measurement_unit: MeasurementUnit;
+  wholesale_price?: string;
+  price_currency?: string;
+  show_price?: boolean;
   status: ProductStatus;
   is_featured: boolean;
   ai_metadata?: ProductAiMetadata;

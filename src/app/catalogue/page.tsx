@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useRfq } from '@/lib/rfq-context';
 import { Product } from '@/types/database';
+import { formatWholesalePrice } from '@/lib/price-utils';
 import {
   Search,
   Filter,
@@ -74,8 +75,8 @@ export default function CataloguePage() {
     e.stopPropagation();
     e.preventDefault();
 
-    const color = prod.variants?.[0]?.color_name || 'Standard Production';
-    const size = prod.variants?.[0]?.size || 'M';
+    const color = 'Standard Assortment';
+    const size = 'Assorted';
     const quantity = 1; // Start from 1 pc per quick-add towards 100 combined cart MOQ
 
     addItem({
@@ -269,6 +270,12 @@ export default function CataloguePage() {
                       <div className="text-[10px] sm:text-[11px] text-charcoal-600 line-clamp-1">
                         <strong className="text-charcoal-800">Fabric:</strong> {prod.fabric}
                       </div>
+                      {prod.show_price &&
+                        formatWholesalePrice(prod.wholesale_price, prod.price_currency) && (
+                          <div className="inline-flex items-center px-2 py-0.5 rounded bg-champagne-50 border border-gold-300 text-[11px] font-bold font-mono text-charcoal-900">
+                            {formatWholesalePrice(prod.wholesale_price, prod.price_currency)}
+                          </div>
+                        )}
 
                       {/* Variants / Color pills preview */}
                       {prod.variants && prod.variants.length > 0 && (
