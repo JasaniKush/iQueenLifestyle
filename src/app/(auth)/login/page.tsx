@@ -36,9 +36,9 @@ export default function LoginPage() {
           <div className="text-[10px] font-mono tracking-widest3 uppercase text-gold-700 font-semibold">
             B2B WHOLESALE PORTAL
           </div>
-          <h2 className="text-xl font-bold text-charcoal-900 pt-2">
+          <h1 className="text-xl font-bold text-charcoal-900 pt-2">
             Wholesale Buyer Sign In
-          </h2>
+          </h1>
           <p className="text-xs text-charcoal-500">
             Access private wholesale lookbooks, technical specifications & RFQ carts.
           </p>

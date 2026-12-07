@@ -1,11 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
+import { buildMetadata } from '@/lib/seo';
 import { ArrowLeft, Mail, Phone, RefreshCw, AlertCircle, CheckCircle, ShieldCheck } from 'lucide-react';
 
-export const metadata = {
-  title: 'Cancellation and Refund Policy — iQueen Lifestyle',
+export const metadata = buildMetadata({
+  title: 'Cancellation and Refund Policy',
   description: 'Wholesale order cancellation rules, quality inspection protocols, and replacement terms for iQueen Lifestyle B2B manufacturing.',
-};
+  path: '/refund-policy',
+});
 
 export default function RefundPolicyPage() {
   return (

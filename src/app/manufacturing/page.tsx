@@ -1,16 +1,27 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
 import { ArrowLeft, ArrowRight, Factory, ShieldCheck, Layers, Award, Sparkles, MapPin, CheckCircle } from 'lucide-react';
 
-export const metadata = {
-  title: 'Our Manufacturing — iQueen Lifestyle',
-  description: 'Apparel manufacturing capabilities, CMT production, fabric sourcing, and export craftsmanship in Surat, Gujarat.',
-};
+export const metadata = buildMetadata({
+  title: "Women's Western Wear Manufacturing Facility in Surat, India",
+  description:
+    "Explore iQueen Lifestyle's apparel manufacturing capabilities in Surat, Gujarat — CMT & Full Package FOB production, AQL 2.5 quality control, and private-label services.",
+  path: '/manufacturing',
+});
 
 export default function ManufacturingPage() {
   return (
-    <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
+    <>
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Manufacturing', path: '/manufacturing' },
+        ])}
+      />
+      <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
       {/* Header Banner */}
       <section className="bg-charcoal-950 text-white py-12 sm:py-20 border-b border-charcoal-800 relative overflow-hidden">
         <div className="absolute inset-0 opacity-20">
@@ -48,9 +59,9 @@ export default function ManufacturingPage() {
             <div className="p-3 w-fit rounded-lg bg-champagne-100 text-gold-800">
               <Factory className="w-6 h-6" />
             </div>
-            <h3 className="font-serif text-xl font-bold text-charcoal-900">
+            <h2 className="font-serif text-xl font-bold text-charcoal-900">
               CMT &amp; Full Package (FOB)
-            </h3>
+            </h2>
             <p className="text-xs text-charcoal-600 leading-relaxed">
               We offer both Cut-Make-Trim (CMT) services using client-nominated fabrics and Full-Package manufacturing encompassing fabric procurement, grading, custom dyeing, stitching, and finishing.
             </p>
@@ -60,9 +71,9 @@ export default function ManufacturingPage() {
             <div className="p-3 w-fit rounded-lg bg-champagne-100 text-gold-800">
               <ShieldCheck className="w-6 h-6" />
             </div>
-            <h3 className="font-serif text-xl font-bold text-charcoal-900">
+            <h2 className="font-serif text-xl font-bold text-charcoal-900">
               AQL 2.5 Quality Assurance
-            </h3>
+            </h2>
             <p className="text-xs text-charcoal-600 leading-relaxed">
               Every production batch is audited at 4 stages: raw fabric roll inspection (4-point system), cut piece verification, in-line assembly checks, and final 100% pre-packing audit.
             </p>
@@ -72,9 +83,9 @@ export default function ManufacturingPage() {
             <div className="p-3 w-fit rounded-lg bg-champagne-100 text-gold-800">
               <Layers className="w-6 h-6" />
             </div>
-            <h3 className="font-serif text-xl font-bold text-charcoal-900">
+            <h2 className="font-serif text-xl font-bold text-charcoal-900">
               Private Label Customization
-            </h3>
+            </h2>
             <p className="text-xs text-charcoal-600 leading-relaxed">
               Complete custom branding capabilities including woven neck labels, recycled poly hangtags, engraved metal hardware, custom barcoding, and carton packing for direct retail distribution.
             </p>
@@ -165,6 +176,7 @@ export default function ManufacturingPage() {
           </div>
         </section>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

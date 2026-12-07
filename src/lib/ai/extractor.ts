@@ -1023,6 +1023,7 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
       'Dresses',
       'Co-ord Sets',
       'Tops & Blouses',
+      'Tops & Shirts',
       'Jumpsuits',
       'Outerwear',
       'Skirts & Trousers',
@@ -1037,7 +1038,8 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
     // Partial matches
     if (lower.includes('dress') || lower.includes('gown')) return 'Dresses';
     if (lower.includes('coord') || lower.includes('set') || lower.includes('co-ord')) return 'Co-ord Sets';
-    if (lower.includes('top') || lower.includes('blouse') || lower.includes('shirt')) return 'Tops & Blouses';
+    if (lower.includes('shirt')) return 'Tops & Shirts';
+    if (lower.includes('top') || lower.includes('blouse')) return 'Tops & Blouses';
     if (lower.includes('jump') || lower.includes('romper')) return 'Jumpsuits';
     if (lower.includes('jacket') || lower.includes('coat') || lower.includes('blazer') || lower.includes('outer')) return 'Outerwear';
     if (lower.includes('skirt') || lower.includes('trouser') || lower.includes('pant')) return 'Skirts & Trousers';

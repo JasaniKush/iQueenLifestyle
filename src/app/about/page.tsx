@@ -1,6 +1,8 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
 import {
   Globe,
   Award,
@@ -12,9 +14,23 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
+export const metadata = buildMetadata({
+  title: "About iQueen Lifestyle — Women's Western Wear Manufacturer in India",
+  description:
+    "Discover iQueen Lifestyle, a Surat-based manufacturer, bulk wholesale supplier, and international exporter of contemporary women's Western wear.",
+  path: '/about',
+});
+
 export default function AboutPage() {
   return (
-    <div className="space-y-12 sm:space-y-20 pb-12 sm:pb-20">
+    <>
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'About Us', path: '/about' },
+        ])}
+      />
+      <div className="space-y-12 sm:space-y-20 pb-12 sm:pb-20">
       {/* Header Banner */}
       <section className="bg-charcoal-950 text-white py-12 sm:py-20 border-b border-charcoal-800 relative overflow-hidden">
         <div className="absolute inset-0 opacity-20">
@@ -71,7 +87,7 @@ export default function AboutPage() {
               <div className="flex items-start gap-3">
                 <CheckCircle className="w-4 h-4 text-gold-600 mt-0.5 flex-shrink-0" />
                 <span className="text-xs text-charcoal-700">
-                  <strong>Digital First & AI Powered:</strong> Comprehensive multimodal digital catalogues with full traceability for international buyers.
+                  <strong>Digital First Catalogue:</strong> Comprehensive digital catalogues with full specifications and traceability for international buyers.
                 </span>
               </div>
             </div>
@@ -158,6 +174,7 @@ export default function AboutPage() {
           </Link>
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

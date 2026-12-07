@@ -1,11 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
+import { buildMetadata } from '@/lib/seo';
 import { ArrowLeft, Mail, Phone, Truck, Globe, Clock, ShieldCheck, AlertTriangle } from 'lucide-react';
 
-export const metadata = {
-  title: 'Shipping and Delivery Policy — iQueen Lifestyle',
+export const metadata = buildMetadata({
+  title: 'Shipping and Delivery Policy',
   description: 'International wholesale export shipping, logistics arrangements, Incoterms, and dispatch timelines for iQueen Lifestyle.',
-};
+  path: '/shipping-policy',
+});
 
 export default function ShippingPolicyPage() {
   return (

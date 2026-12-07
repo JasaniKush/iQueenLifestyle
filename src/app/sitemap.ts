@@ -1,32 +1,65 @@
 import { MetadataRoute } from 'next';
+import { dataStore } from '@/lib/data-store';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://iqueenlifestyle.com';
   const now = new Date();
 
-  const publicRoutes = [
-    '',
-    '/collections',
-    '/catalogue',
-    '/about',
-    '/manufacturing',
-    '/contact',
-    '/login',
-    '/register',
-    '/faq',
-    '/how-to-order',
-    '/wholesale-moq',
-    '/privacy-policy',
-    '/terms-and-conditions',
-    '/shipping-policy',
-    '/refund-policy',
-    '/cookie-policy',
+  const staticRoutes: MetadataRoute.Sitemap = [
+    { url: `${baseUrl}`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${baseUrl}/catalogue`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/collections`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${baseUrl}/womens-western-wear-manufacturer-india`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/womens-clothing-wholesale-supplier`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/womens-apparel-exporter-india`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/wholesale-clothing-for-boutiques`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/manufacturing`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/wholesale-moq`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/how-to-order`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
+    { url: `${baseUrl}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
+    { url: `${baseUrl}/privacy-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/terms-and-conditions`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/shipping-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/refund-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/cookie-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
   ];
 
-  return publicRoutes.map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: now,
-    changeFrequency: route === '' || route === '/catalogue' ? 'daily' : 'weekly',
-    priority: route === '' ? 1.0 : route === '/catalogue' || route === '/collections' ? 0.9 : 0.7,
-  }));
+  const dynamicEntries: MetadataRoute.Sitemap = [];
+
+  try {
+    const [collections, products] = await Promise.all([
+      dataStore.getCollections(),
+      dataStore.getProducts({ status: 'published' }),
+    ]);
+
+    for (const col of collections) {
+      if (col.is_published !== false && col.slug) {
+        dynamicEntries.push({
+          url: `${baseUrl}/collections/${col.slug}`,
+          lastModified: col.created_at ? new Date(col.created_at) : now,
+          changeFrequency: 'weekly',
+          priority: 0.8,
+        });
+      }
+    }
+
+    for (const prod of products) {
+      if (prod.status === 'published' && prod.id) {
+        dynamicEntries.push({
+          url: `${baseUrl}/catalogue/${prod.id}`,
+          lastModified: prod.updated_at ? new Date(prod.updated_at) : now,
+          changeFrequency: 'weekly',
+          priority: 0.8,
+        });
+      }
+    }
+  } catch {
+    // Graceful fallback to static public entries when data backend is unreachable during static checks
+  }
+
+  return [...staticRoutes, ...dynamicEntries];
 }

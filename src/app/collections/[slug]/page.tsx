@@ -1,11 +1,42 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { dataStore } from '@/lib/data-store';
+import { JsonLd } from '@/components/seo/JsonLd';
+import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+  buildMetadata,
+  buildProductAltText,
+} from '@/lib/seo';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const collection = await dataStore.getCollectionBySlug(params.slug);
+  if (!collection) {
+    return buildMetadata({
+      title: 'Collection Not Found',
+      description: 'The requested wholesale collection could not be found.',
+      path: `/collections/${params.slug}`,
+      noIndex: true,
+    });
+  }
+
+  return buildMetadata({
+    title: `${collection.title} — Wholesale Western Wear Collection`,
+    description: collection.description,
+    path: `/collections/${collection.slug}`,
+    ogImage: collection.cover_image_url || '/og-logo.png',
+  });
+}
 
 export default async function SingleCollectionPage({
   params,
@@ -21,7 +52,18 @@ export default async function SingleCollectionPage({
   const products = publishedProducts.slice(0, 4);
 
   return (
-    <div className="space-y-12 pb-20">
+    <>
+      <JsonLd
+        data={[
+          buildCollectionPageSchema(collection, products),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Collections', path: '/collections' },
+            { name: collection.title, path: `/collections/${collection.slug}` },
+          ]),
+        ]}
+      />
+      <div className="space-y-12 pb-20">
       {/* Header */}
       <section className="relative min-h-[45vh] flex items-end bg-charcoal-950 text-white overflow-hidden pb-12">
         <div className="absolute inset-0 z-0">
@@ -70,13 +112,13 @@ export default async function SingleCollectionPage({
               key={prod.id}
               className="group bg-white rounded-lg border border-charcoal-200 overflow-hidden hover:border-gold-400 hover:shadow-luxury transition duration-300 flex flex-col"
             >
-              <div className="relative h-80 bg-charcoal-100 overflow-hidden">
+              <div className="relative aspect-[3/4] w-full bg-champagne-50/40 overflow-hidden">
                 {prod.images?.[0]?.image_url && (
                   <Image
                     src={prod.images[0].image_url}
-                    alt={prod.title}
+                    alt={buildProductAltText(prod)}
                     fill
-                    className="object-cover group-hover:scale-105 transition duration-500"
+                    className="object-contain p-1 group-hover:scale-105 transition duration-500"
                   />
                 )}
                 <div className="absolute top-3 left-3 bg-charcoal-900/80 text-gold-300 font-mono text-[10px] font-bold px-2 py-0.5 rounded">
@@ -114,6 +156,7 @@ export default async function SingleCollectionPage({
           ))}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

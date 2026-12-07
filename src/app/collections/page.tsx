@@ -2,15 +2,31 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { dataStore } from '@/lib/data-store';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
 import { ArrowRight } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata = buildMetadata({
+  title: "Women's Western Wear Wholesale Collections",
+  description:
+    "Explore curated wholesale women's Western wear collections from iQueen Lifestyle — evening dresses, linen co-ord sets, tailored blazers, and resortwear manufactured in India.",
+  path: '/collections',
+});
 
 export default async function CollectionsPage() {
   const collections = (await dataStore.getCollections()).filter((c) => c.is_published !== false);
 
   return (
-    <div className="space-y-10 sm:space-y-16 pb-12 sm:pb-20">
+    <>
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Collections', path: '/collections' },
+        ])}
+      />
+      <div className="space-y-10 sm:space-y-16 pb-12 sm:pb-20">
       {/* Header */}
       <section className="bg-charcoal-950 text-white py-10 sm:py-16 border-b border-charcoal-800 text-center space-y-3 px-4">
         <span className="text-[10px] font-bold tracking-widest3 uppercase text-gold-400">
@@ -68,6 +84,7 @@ export default async function CollectionsPage() {
           ))}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

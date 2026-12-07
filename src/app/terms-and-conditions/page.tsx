@@ -1,11 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
+import { buildMetadata } from '@/lib/seo';
 import { ArrowLeft, Mail, Phone, MapPin, CheckCircle, AlertCircle } from 'lucide-react';
 
-export const metadata = {
-  title: 'Terms and Conditions — iQueen Lifestyle',
+export const metadata = buildMetadata({
+  title: 'Terms and Conditions',
   description: 'B2B Wholesale Terms and Conditions for iQueen Lifestyle. Details on our 100-piece combined cart MOQ, quotation workflow, and export terms.',
-};
+  path: '/terms-and-conditions',
+});
 
 export default function TermsAndConditionsPage() {
   return (

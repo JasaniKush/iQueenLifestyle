@@ -1,0 +1,272 @@
+import type { Metadata } from 'next';
+import type { Collection, Product } from '@/types/database';
+
+export const SITE_URL = 'https://iqueenlifestyle.com';
+
+export const VERIFIED_BUSINESS = {
+  name: 'iQueen Lifestyle',
+  legalName: 'iQueen Lifestyle',
+  tagline: 'Fashion Beyond Borders.',
+  email: 'export@iqueenlifestyle.com',
+  telephone: '+91-96011-93420',
+  telephoneDisplay: '+91 96011 93420',
+  whatsappNumber: '919601193420',
+  address: {
+    streetAddress: 'U- 22-23, Upper Floor, Kuberji World, Surat - Kadodara Rd, Saroli',
+    addressLocality: 'Surat',
+    addressRegion: 'Gujarat',
+    postalCode: '395010',
+    addressCountry: 'IN',
+  },
+  sameAs: [
+    'https://www.instagram.com/iqueen_lifestyle_/',
+    'https://www.facebook.com/share/1CUZkWNRPB/',
+  ],
+} as const;
+
+export function buildCanonicalUrl(path: string): string {
+  if (!path || path === '/') return SITE_URL;
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return `${SITE_URL}${clean}`;
+}
+
+interface BuildMetadataOptions {
+  title: string;
+  description: string;
+  path: string;
+  keywords?: string[];
+  ogImage?: string;
+  noIndex?: boolean;
+  absoluteTitle?: boolean;
+}
+
+export function buildMetadata({
+  title,
+  description,
+  path,
+  keywords,
+  ogImage = '/og-logo.png',
+  noIndex = false,
+  absoluteTitle = false,
+}: BuildMetadataOptions): Metadata {
+  const canonicalUrl = buildCanonicalUrl(path);
+  const fullOgTitle = title.includes('iQueen Lifestyle')
+    ? title
+    : `${title} | iQueen Lifestyle`;
+
+  return {
+    title: absoluteTitle ? { absolute: title } : title,
+    description,
+    ...(keywords && keywords.length > 0 ? { keywords } : {}),
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: noIndex
+      ? {
+          index: false,
+          follow: false,
+          googleBot: {
+            index: false,
+            follow: false,
+          },
+        }
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            'max-video-preview': -1,
+            'max-image-preview': 'large',
+            'max-snippet': -1,
+          },
+        },
+    openGraph: {
+      type: 'website',
+      locale: 'en_US',
+      url: canonicalUrl,
+      siteName: VERIFIED_BUSINESS.name,
+      title: fullOgTitle,
+      description,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: fullOgTitle,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: fullOgTitle,
+      description,
+      images: [ogImage],
+    },
+  };
+}
+
+export function buildOrganizationSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${SITE_URL}/#organization`,
+    name: VERIFIED_BUSINESS.name,
+    url: SITE_URL,
+    logo: `${SITE_URL}/og-logo.png`,
+    email: VERIFIED_BUSINESS.email,
+    telephone: VERIFIED_BUSINESS.telephone,
+    sameAs: [...VERIFIED_BUSINESS.sameAs],
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: VERIFIED_BUSINESS.address.streetAddress,
+      addressLocality: VERIFIED_BUSINESS.address.addressLocality,
+      addressRegion: VERIFIED_BUSINESS.address.addressRegion,
+      postalCode: VERIFIED_BUSINESS.address.postalCode,
+      addressCountry: VERIFIED_BUSINESS.address.addressCountry,
+    },
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'wholesale sales',
+        email: VERIFIED_BUSINESS.email,
+        telephone: VERIFIED_BUSINESS.telephone,
+        areaServed: 'Worldwide',
+        availableLanguage: ['English', 'Hindi'],
+      },
+    ],
+  };
+}
+
+export function buildWebSiteSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE_URL}/#website`,
+    name: VERIFIED_BUSINESS.name,
+    url: SITE_URL,
+    publisher: {
+      '@id': `${SITE_URL}/#organization`,
+    },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${SITE_URL}/catalogue?search={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+export function buildBreadcrumbSchema(items: { name: string; path: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: buildCanonicalUrl(item.path),
+    })),
+  };
+}
+
+export function buildFaqPageSchema(faqs: { q: string; a: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.a,
+      },
+    })),
+  };
+}
+
+export function buildCollectionPageSchema(collection: Collection, products: Product[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: collection.title,
+    description: collection.description,
+    url: buildCanonicalUrl(`/collections/${collection.slug}`),
+    isPartOf: {
+      '@id': `${SITE_URL}/#website`,
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: products.map((prod, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: buildCanonicalUrl(`/catalogue/${prod.id}`),
+        name: prod.title,
+      })),
+    },
+  };
+}
+
+export function buildProductSchema(product: Product) {
+  const imageUrls = (product.images || [])
+    .map((img) => img.image_url)
+    .filter(Boolean)
+    .map((u) => (u.startsWith('http') ? u : buildCanonicalUrl(u)));
+
+  const colors = Array.from(
+    new Set((product.variants || []).map((v) => v.color_name).filter(Boolean))
+  );
+
+  const schema: Record<string, any> = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    sku: product.sku,
+    category: product.category,
+    description: product.description,
+    material: product.fabric,
+    url: buildCanonicalUrl(`/catalogue/${product.id}`),
+    brand: {
+      '@type': 'Brand',
+      name: VERIFIED_BUSINESS.name,
+    },
+    manufacturer: {
+      '@id': `${SITE_URL}/#organization`,
+    },
+  };
+
+  if (imageUrls.length > 0) {
+    schema.image = imageUrls;
+  }
+
+  if (colors.length > 0) {
+    schema.color = colors.join(', ');
+  }
+
+  // Only include Offer price if admin explicitly enabled price visibility on this product and a valid numeric price exists
+  if (product.show_price && product.wholesale_price) {
+    const numericMatch = String(product.wholesale_price).replace(/,/g, '').match(/\d+(\.\d+)?/);
+    if (numericMatch) {
+      schema.offers = {
+        '@type': 'Offer',
+        url: buildCanonicalUrl(`/catalogue/${product.id}`),
+        priceCurrency: (product.price_currency || 'INR').toUpperCase(),
+        price: numericMatch[0],
+        availability: 'https://schema.org/InStock',
+        seller: {
+          '@id': `${SITE_URL}/#organization`,
+        },
+      };
+    }
+  }
+
+  return schema;
+}
+
+export function buildProductAltText(product: Pick<Product, 'title' | 'category' | 'fabric'>): string {
+  const parts = [product.title, product.category];
+  if (product.fabric) parts.push(product.fabric);
+  return `${parts.filter(Boolean).join(' — ')} wholesale women's Western wear by iQueen Lifestyle`;
+}

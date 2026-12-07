@@ -1,11 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
+import { buildMetadata } from '@/lib/seo';
 import { Shield, ArrowLeft, Mail, MapPin, Phone, Lock, FileText, CheckCircle2 } from 'lucide-react';
 
-export const metadata = {
-  title: 'Privacy Policy — iQueen Lifestyle',
+export const metadata = buildMetadata({
+  title: 'Privacy Policy',
   description: 'Official Privacy Policy for iQueen Lifestyle B2B wholesale platform. Learn how we handle buyer data, enquiries, and account information.',
-};
+  path: '/privacy-policy',
+});
 
 export default function PrivacyPolicyPage() {
   return (

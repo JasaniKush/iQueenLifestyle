@@ -1,11 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
+import { buildMetadata } from '@/lib/seo';
 import { ArrowLeft, Mail, Phone, Cookie, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
-export const metadata = {
-  title: 'Cookie Policy — iQueen Lifestyle',
+export const metadata = buildMetadata({
+  title: 'Cookie Policy',
   description: 'Cookie and local storage policy for iQueen Lifestyle. Learn about our essential authentication cookies and cart persistence.',
-};
+  path: '/cookie-policy',
+});
 
 export default function CookiePolicyPage() {
   return (

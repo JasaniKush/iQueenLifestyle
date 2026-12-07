@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
@@ -6,6 +7,8 @@ import { RfqProvider } from '@/lib/rfq-context';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { GlobalRfqDrawer } from '@/components/rfq/GlobalRfqDrawer';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildOrganizationSchema, buildWebSiteSchema } from '@/lib/seo';
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
@@ -22,29 +25,42 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const bingVerification = process.env.NEXT_PUBLIC_BING_VERIFICATION?.trim();
+const rawGaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+const gaMeasurementId = rawGaId && /^[A-Z0-9-]+$/i.test(rawGaId) ? rawGaId : undefined;
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://iqueenlifestyle.com'),
   title: {
-    default: 'iQueen Lifestyle — AI-Powered International Fashion Catalogue & Wholesale Platform',
+    default: 'iQueen Lifestyle — International Fashion Catalogue & Wholesale Platform',
     template: '%s | iQueen Lifestyle',
   },
   description:
-    'Premier B2B manufacturer, bulk supplier and international exporter of contemporary women’s Western wear. Fashion Beyond Borders.',
+    "iQueen Lifestyle is a women's western wear manufacturer and wholesale exporter from India. Explore our fashion collections and connect with us for bulk wholesale enquiries.",
   keywords: [
-    'Women Western Wear Manufacturer',
-    'B2B Fashion Exporter',
-    'Wholesale Dresses Manufacturer',
-    'Clothing Bulk Supplier India',
-    'Western Wear Factory Surat Gujarat',
-    'Apparel Manufacturer Surat',
-    'Private Label Fashion Export',
+    "Women's Western Wear Manufacturer in India",
+    "Women's Clothing Manufacturer in India",
+    "Women's Western Wear Wholesale Supplier",
+    "Women's Apparel Exporter from India",
+    "Wholesale Women's Clothing Supplier",
+    'Ladies Western Wear Manufacturer',
+    "Bulk Women's Clothing Supplier",
+    'Western Wear Wholesale India',
+    'Boutique Clothing Wholesale Supplier',
+    "Private Label Women's Clothing Manufacturer",
   ],
   authors: [{ name: 'iQueen Lifestyle' }],
   creator: 'iQueen Lifestyle',
   publisher: 'iQueen Lifestyle',
-  alternates: {
-    canonical: 'https://iqueenlifestyle.com',
-  },
+  ...(googleSiteVerification || bingVerification
+    ? {
+        verification: {
+          ...(googleSiteVerification ? { google: googleSiteVerification } : {}),
+          ...(bingVerification ? { other: { 'msvalidate.01': bingVerification } } : {}),
+        },
+      }
+    : {}),
   icons: {
     icon: [
       { url: '/icon.png', type: 'image/png' },
@@ -98,6 +114,18 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${cormorant.variable} ${plusJakarta.variable}`}>
       <body className="min-h-screen flex flex-col bg-white text-charcoal-900 selection:bg-gold-500 selection:text-white">
+        <JsonLd data={[buildOrganizationSchema(), buildWebSiteSchema()]} />
+        {gaMeasurementId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaMeasurementId}');`}
+            </Script>
+          </>
+        )}
         <AuthProvider>
           <RfqProvider>
             <Navbar />

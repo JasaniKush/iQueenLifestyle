@@ -1,15 +1,26 @@
 import React from 'react';
 import Link from 'next/link';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, ShoppingBag, Layers, Sparkles } from 'lucide-react';
 
-export const metadata = {
-  title: 'Wholesale MOQ Policy — 100 Pieces Combined Cart | iQueen Lifestyle',
-  description: 'Understand iQueen Lifestyle wholesale Minimum Order Quantity (MOQ). Mix and match styles to reach 100 pieces total with no individual style minimum.',
-};
+export const metadata = buildMetadata({
+  title: 'Wholesale MOQ Policy — 100 Pieces Combined Cart',
+  description:
+    'Understand iQueen Lifestyle wholesale Minimum Order Quantity (MOQ). Mix and match women’s Western wear styles to reach 100 pieces total with no single-style minimum.',
+  path: '/wholesale-moq',
+});
 
 export default function WholesaleMoqPage() {
   return (
-    <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
+    <>
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Wholesale MOQ', path: '/wholesale-moq' },
+        ])}
+      />
+      <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
       {/* Header */}
       <section className="bg-charcoal-950 text-white py-10 sm:py-20 border-b border-charcoal-800 text-center space-y-4">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
@@ -41,9 +52,9 @@ export default function WholesaleMoqPage() {
               <XCircle className="w-4 h-4" />
               <span>Outdated Factory Model</span>
             </div>
-            <h3 className="font-serif text-xl font-bold text-charcoal-900">
+            <h2 className="font-serif text-xl font-bold text-charcoal-900">
               50 Pieces per Individual Style
-            </h3>
+            </h2>
             <p className="text-xs text-charcoal-600 leading-relaxed">
               Traditional Indian garment factories force buyers to commit to 50 or 100 units of a single colourway and design, creating inventory risk and limiting boutique variety.
             </p>
@@ -58,9 +69,9 @@ export default function WholesaleMoqPage() {
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span>The iQueen Lifestyle Model</span>
             </div>
-            <h3 className="font-serif text-xl font-bold text-charcoal-900">
+            <h2 className="font-serif text-xl font-bold text-charcoal-900">
               100 Pieces Combined Order Total
-            </h3>
+            </h2>
             <p className="text-xs text-charcoal-700 leading-relaxed">
               Our 100-piece MOQ applies to the <strong>sum total of all items in your cart</strong>. You can combine different silhouettes, dress designs, suiting sets, colourways, and sizes to reach 100 pieces.
             </p>
@@ -76,9 +87,9 @@ export default function WholesaleMoqPage() {
             <span className="text-[10px] font-bold uppercase tracking-wider text-gold-700">
               Real-World Illustration
             </span>
-            <h3 className="font-serif text-2xl font-bold text-charcoal-900">
+            <h2 className="font-serif text-2xl font-bold text-charcoal-900">
               How a Valid 100-Piece Order Looks
-            </h3>
+            </h2>
             <p className="text-xs text-charcoal-500">
               A boutique buyer curating a balanced capsule collection across 3 designs:
             </p>
@@ -139,6 +150,7 @@ export default function WholesaleMoqPage() {
           </Link>
         </section>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

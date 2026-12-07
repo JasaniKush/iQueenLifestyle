@@ -170,7 +170,27 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link href="/catalogue" className="hover:text-gold-300 transition">
-                  Wholesale Enquiry
+                  Wholesale Catalogue
+                </Link>
+              </li>
+              <li>
+                <Link href="/womens-western-wear-manufacturer-india" className="hover:text-gold-300 transition">
+                  Western Wear Manufacturer
+                </Link>
+              </li>
+              <li>
+                <Link href="/womens-clothing-wholesale-supplier" className="hover:text-gold-300 transition">
+                  Clothing Wholesale Supplier
+                </Link>
+              </li>
+              <li>
+                <Link href="/womens-apparel-exporter-india" className="hover:text-gold-300 transition">
+                  Apparel Exporter India
+                </Link>
+              </li>
+              <li>
+                <Link href="/wholesale-clothing-for-boutiques" className="hover:text-gold-300 transition">
+                  Boutique Wholesale Supply
                 </Link>
               </li>
             </ul>

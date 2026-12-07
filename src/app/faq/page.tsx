@@ -1,11 +1,15 @@
 import React from 'react';
 import Link from 'next/link';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema, buildFaqPageSchema, buildMetadata } from '@/lib/seo';
 import { ArrowLeft, ArrowRight, HelpCircle, Mail, Phone, MessageSquare, Plus } from 'lucide-react';
 
-export const metadata = {
-  title: 'Frequently Asked Questions (FAQ) — iQueen Lifestyle',
-  description: 'Common questions on wholesale orders, combined cart MOQ, international shipping, sampling, and private labeling with iQueen Lifestyle.',
-};
+export const metadata = buildMetadata({
+  title: 'Frequently Asked Questions (FAQ) — Wholesale Apparel & Export',
+  description:
+    'Answers to common questions on wholesale women’s Western wear orders, 100-piece combined cart MOQ, FOB/CIF export shipping, sampling, and private labeling.',
+  path: '/faq',
+});
 
 export default function FaqPage() {
   const faqs = [
@@ -14,8 +18,8 @@ export default function FaqPage() {
       a: 'Our wholesale MOQ is 100 pieces for the combined order total. Unlike traditional factories that demand 50+ pieces per design, you can mix and match any combination of products, colours, and sizes to reach 100 pieces.',
     },
     {
-      q: 'Can I select different colours and sizes within the same product?',
-      a: 'Yes. Every catalogue product features a Multi-Colour Quantity Matrix allowing you to select independent quantities for each extracted colour variant (e.g., 20 Black, 15 Emerald, 15 Ivory). Each variant is added as an individual line item.',
+      q: 'Can I request specific colours, sizes, or custom assortments for a product?',
+      a: 'Yes. Available sizes and colours are displayed on every product page, and you can select your total quantity directly or click WhatsApp Quote (+91 96011 93420) to confirm custom size ratios, colour distributions, and export packaging with our team.',
     },
     {
       q: 'Does submitting a website enquiry charge my card or commit me to pay?',
@@ -52,7 +56,17 @@ export default function FaqPage() {
   ];
 
   return (
-    <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
+    <>
+      <JsonLd
+        data={[
+          buildFaqPageSchema(faqs),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'FAQ', path: '/faq' },
+          ]),
+        ]}
+      />
+      <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
       {/* Header */}
       <section className="bg-charcoal-950 text-white py-10 sm:py-20 border-b border-charcoal-800 text-center space-y-4">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
@@ -82,12 +96,12 @@ export default function FaqPage() {
               key={idx}
               className="p-6 rounded-xl bg-white border border-charcoal-200 shadow-xs space-y-2 hover:border-gold-300 transition"
             >
-              <h3 className="font-serif text-base sm:text-lg font-bold text-charcoal-900 flex items-start gap-3">
+              <h2 className="font-serif text-base sm:text-lg font-bold text-charcoal-900 flex items-start gap-3">
                 <span className="font-mono text-gold-600 font-normal shrink-0">
                   {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}.
                 </span>
                 <span>{faq.q}</span>
-              </h3>
+              </h2>
               <p className="text-xs sm:text-sm text-charcoal-600 leading-relaxed pl-8">
                 {faq.a}
               </p>
@@ -125,6 +139,7 @@ export default function FaqPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

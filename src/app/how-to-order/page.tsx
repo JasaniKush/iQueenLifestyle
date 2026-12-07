@@ -1,11 +1,15 @@
 import React from 'react';
 import Link from 'next/link';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
 import { ArrowLeft, ArrowRight, ShoppingBag, CheckCircle2, FileText, Send, Truck, ShieldCheck, Sparkles } from 'lucide-react';
 
-export const metadata = {
-  title: 'How to Order — iQueen Lifestyle Wholesale Guide',
-  description: 'Step-by-step guide on how international boutique buyers and retail fashion chains order wholesale garments from iQueen Lifestyle.',
-};
+export const metadata = buildMetadata({
+  title: 'How to Order Wholesale Western Wear',
+  description:
+    'Step-by-step wholesale ordering guide for international boutique buyers and retail chains sourcing women’s Western wear from iQueen Lifestyle.',
+  path: '/how-to-order',
+});
 
 export default function HowToOrderPage() {
   const steps = [
@@ -17,8 +21,8 @@ export default function HowToOrderPage() {
     },
     {
       num: '02',
-      title: 'Select Colours & Quantities per Style',
-      desc: 'Use our Multi-Colour Quantity Matrix to enter required units for individual colours (e.g. 20 Black, 15 Rose, 15 Emerald) and select your target size grading.',
+      title: 'Select Total Quantity & Request Customisations',
+      desc: 'Review available sizes and colours on each product page, choose quick preset quantities (50, 100, 150, 200) or enter any custom whole number, and connect via WhatsApp Quote if you need custom size or colour distributions.',
       icon: Sparkles,
     },
     {
@@ -48,7 +52,14 @@ export default function HowToOrderPage() {
   ];
 
   return (
-    <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
+    <>
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'How to Order', path: '/how-to-order' },
+        ])}
+      />
+      <div className="space-y-10 sm:space-y-16 pb-14 sm:pb-24">
       {/* Header */}
       <section className="bg-charcoal-950 text-white py-10 sm:py-20 border-b border-charcoal-800 text-center space-y-4">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
@@ -132,6 +143,7 @@ export default function HowToOrderPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

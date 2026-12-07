@@ -2,6 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { dataStore } from '@/lib/data-store';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildFaqPageSchema, buildMetadata, buildProductAltText } from '@/lib/seo';
 import {
   ArrowRight,
   ShieldCheck,
@@ -17,6 +19,33 @@ import {
 
 export const revalidate = 60;
 
+export const metadata = buildMetadata({
+  title: 'iQueen Lifestyle — International Fashion Catalogue & Wholesale Platform',
+  description:
+    "iQueen Lifestyle is a women's western wear manufacturer and wholesale exporter from India. Explore our fashion collections and connect with us for bulk wholesale enquiries.",
+  path: '/',
+  absoluteTitle: true,
+});
+
+const HOMEPAGE_FAQS = [
+  {
+    q: 'What is the Minimum Order Quantity (MOQ) at iQueen Lifestyle?',
+    a: 'Our wholesale MOQ is 100 pieces across your combined cart. Boutiques and retail buyers can mix multiple Western wear styles rather than ordering 100 pieces of a single design.',
+  },
+  {
+    q: 'Does iQueen Lifestyle supply international boutiques and wholesalers?',
+    a: 'Yes. Based in Surat, Gujarat, India, we manufacture and export women’s Western wear worldwide under FOB, CIF, and EXW shipping terms.',
+  },
+  {
+    q: 'Can I request custom sizing, colours, or private labeling?',
+    a: 'Yes. Select your desired style quantities and connect directly via our Wholesale Cart RFQ or WhatsApp Quote to discuss size distributions, custom colours, private-label tags, and export packaging.',
+  },
+  {
+    q: 'How do I access the full wholesale catalogue and submit an enquiry?',
+    a: 'Browse our collections and catalogue teasers publicly, or register for a verified wholesale buyer account to unlock full specifications and submit formal Requests for Quotation (RFQ).',
+  },
+];
+
 export default async function HomePage() {
   const [publishedProducts, initialCollections] = await Promise.all([
     dataStore.getProducts({ status: 'published' }),
@@ -26,8 +55,10 @@ export default async function HomePage() {
   const featuredProducts = featured.length > 0 ? featured : publishedProducts.slice(0, 4);
 
   return (
-    <div className="space-y-14 sm:space-y-20 lg:space-y-24 pb-16 sm:pb-20 overflow-x-hidden">
-      {/* 1. HERO SECTION (Optimized for Mobile Meta Ad Visitors & Desktop) */}
+    <>
+      <JsonLd data={buildFaqPageSchema(HOMEPAGE_FAQS)} />
+      <div className="space-y-14 sm:space-y-20 lg:space-y-24 pb-16 sm:pb-20 overflow-x-hidden">
+        {/* 1. HERO SECTION (Optimized for Mobile Meta Ad Visitors & Desktop) */}
       <section className="relative min-h-[78vh] sm:min-h-[85vh] flex items-center justify-center bg-charcoal-950 overflow-hidden text-white">
         {/* Background Image with elegant editorial tint */}
         <div className="absolute inset-0 z-0">
@@ -254,14 +285,14 @@ export default async function HomePage() {
               key={prod.id}
               className="group bg-white rounded-lg border border-charcoal-200 overflow-hidden hover:border-gold-400 hover:shadow-luxury transition duration-300 flex flex-col"
             >
-              <div className="relative h-48 sm:h-72 lg:h-96 bg-charcoal-100 overflow-hidden">
+              <div className="relative aspect-[3/4] w-full bg-champagne-50/40 overflow-hidden">
                 {prod.images?.[0]?.image_url && (
                   <Image
                     src={prod.images[0].image_url}
-                    alt={prod.title}
+                    alt={buildProductAltText(prod)}
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover group-hover:scale-105 transition duration-500"
+                    className="object-contain p-1 group-hover:scale-105 transition duration-500"
                   />
                 )}
                 <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-charcoal-900/80 backdrop-blur-xs text-gold-300 font-mono text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded">
@@ -389,7 +420,84 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. WHOLESALE BUYER CALL-TO-ACTION */}
+      {/* 6. WHY BOUTIQUES & WHOLESALERS CHOOSE iQUEEN + SPECIALIZED SOURCING GUIDES */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 space-y-4">
+            <span className="text-[10px] font-bold tracking-widest2 text-gold-700 uppercase">
+              Wholesale Apparel Sourcing
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-charcoal-900">
+              Why Boutique Owners &amp; Global Retailers Partner with iQueen Lifestyle
+            </h2>
+            <p className="text-xs sm:text-sm text-charcoal-600 leading-relaxed">
+              As a dedicated women&apos;s Western wear manufacturer and wholesale supplier in Surat, India, we eliminate traditional high per-style minimums so independent boutiques, retail chains, and international distributors can curate diverse assortments in every shipment.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+              <Link
+                href="/womens-western-wear-manufacturer-india"
+                className="p-3.5 rounded-lg border border-charcoal-200 hover:border-gold-400 bg-white transition flex items-center justify-between gap-2 font-semibold text-charcoal-800"
+              >
+                <span>Western Wear Manufacturer India</span>
+                <ArrowRight className="w-3.5 h-3.5 text-gold-600 shrink-0" />
+              </Link>
+              <Link
+                href="/womens-clothing-wholesale-supplier"
+                className="p-3.5 rounded-lg border border-charcoal-200 hover:border-gold-400 bg-white transition flex items-center justify-between gap-2 font-semibold text-charcoal-800"
+              >
+                <span>Clothing Wholesale Supplier</span>
+                <ArrowRight className="w-3.5 h-3.5 text-gold-600 shrink-0" />
+              </Link>
+              <Link
+                href="/womens-apparel-exporter-india"
+                className="p-3.5 rounded-lg border border-charcoal-200 hover:border-gold-400 bg-white transition flex items-center justify-between gap-2 font-semibold text-charcoal-800"
+              >
+                <span>Women&apos;s Apparel Exporter</span>
+                <ArrowRight className="w-3.5 h-3.5 text-gold-600 shrink-0" />
+              </Link>
+              <Link
+                href="/wholesale-clothing-for-boutiques"
+                className="p-3.5 rounded-lg border border-charcoal-200 hover:border-gold-400 bg-white transition flex items-center justify-between gap-2 font-semibold text-charcoal-800"
+              >
+                <span>Wholesale for Boutiques</span>
+                <ArrowRight className="w-3.5 h-3.5 text-gold-600 shrink-0" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-charcoal-900">
+                Frequently Asked Wholesale Questions
+              </h2>
+              <Link
+                href="/faq"
+                className="text-xs font-semibold text-gold-700 hover:underline flex items-center gap-1"
+              >
+                <span>All FAQs</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {HOMEPAGE_FAQS.map((faq) => (
+                <div
+                  key={faq.q}
+                  className="p-4 rounded-xl bg-champagne-50/40 border border-charcoal-200 space-y-1.5"
+                >
+                  <h3 className="font-serif text-sm font-bold text-charcoal-900">
+                    {faq.q}
+                  </h3>
+                  <p className="text-xs text-charcoal-600 leading-relaxed">
+                    {faq.a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. WHOLESALE BUYER CALL-TO-ACTION */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4 sm:space-y-6">
         <span className="text-[10px] font-bold tracking-widest3 text-gold-700 uppercase">
           Partner with iQueen Lifestyle
@@ -419,6 +527,7 @@ export default async function HomePage() {
           </a>
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 }
