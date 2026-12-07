@@ -77,7 +77,13 @@ class HybridDataStore {
           query = query.or(`status.eq.${params.status},publishing_status.eq.${params.status},review_status.eq.${params.status}`);
         }
         if (params?.category && params.category !== 'all') {
-          query = query.ilike('category', params.category);
+          if (params.category.toLowerCase() === 'tops') {
+            query = query.or('category.ilike.Tops,category.ilike.Tops & Blouses');
+          } else if (params.category.toLowerCase() === 'shirts') {
+            query = query.or('category.ilike.Shirts,category.ilike.Tops & Shirts');
+          } else {
+            query = query.ilike('category', params.category);
+          }
         }
         if (params?.featured) {
           query = query.eq('is_featured', true);
@@ -96,7 +102,12 @@ class HybridDataStore {
             id: p.id,
             sku: p.product_code || p.sku,
             title: p.product_name || p.title,
-            category: p.category,
+            category:
+              p.category === 'Tops & Blouses'
+                ? 'Tops'
+                : p.category === 'Tops & Shirts'
+                ? 'Shirts'
+                : p.category,
             subcategory: p.subcategory,
             description: p.description,
             fabric: p.fabric,
@@ -164,9 +175,13 @@ class HybridDataStore {
       result = result.filter((p) => p.status === params.status);
     }
     if (params?.category && params.category !== 'all') {
-      result = result.filter(
-        (p) => p.category.toLowerCase() === params.category!.toLowerCase()
-      );
+      const catLower = params.category.toLowerCase();
+      result = result.filter((p) => {
+        const pCat = p.category.toLowerCase();
+        if (catLower === 'tops') return pCat === 'tops' || pCat === 'tops & blouses';
+        if (catLower === 'shirts') return pCat === 'shirts' || pCat === 'tops & shirts';
+        return pCat === catLower;
+      });
     }
     if (params?.featured) {
       result = result.filter((p) => p.is_featured);
@@ -206,6 +221,12 @@ class HybridDataStore {
             ...data,
             sku: data.product_code || data.sku,
             title: data.product_name || data.title,
+            category:
+              data.category === 'Tops & Blouses'
+                ? 'Tops'
+                : data.category === 'Tops & Shirts'
+                ? 'Shirts'
+                : data.category,
             wholesale_price: data.wholesale_price ?? data.ai_metadata?.wholesale_price ?? undefined,
             price_currency: data.price_currency ?? data.ai_metadata?.price_currency ?? 'INR',
             show_price: Boolean(data.show_price ?? data.ai_metadata?.show_price ?? false),
@@ -249,6 +270,12 @@ class HybridDataStore {
             ...data,
             sku: data.product_code || data.sku,
             title: data.product_name || data.title,
+            category:
+              data.category === 'Tops & Blouses'
+                ? 'Tops'
+                : data.category === 'Tops & Shirts'
+                ? 'Shirts'
+                : data.category,
             wholesale_price: data.wholesale_price ?? data.ai_metadata?.wholesale_price ?? undefined,
             price_currency: data.price_currency ?? data.ai_metadata?.price_currency ?? 'INR',
             show_price: Boolean(data.show_price ?? data.ai_metadata?.show_price ?? false),
@@ -288,7 +315,7 @@ class HybridDataStore {
           sku: newProduct.sku,
           product_name: newProduct.title,
           title: newProduct.title,
-          category: newProduct.category || 'Tops & Blouses',
+          category: newProduct.category || 'Tops',
           subcategory: newProduct.subcategory,
           description: newProduct.description,
           fabric: newProduct.fabric || 'Knitting',

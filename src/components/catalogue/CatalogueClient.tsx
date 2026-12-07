@@ -43,8 +43,8 @@ export function CatalogueClient({ initialProducts }: CatalogueClientProps) {
     'all',
     'Dresses',
     'Co-ord Sets',
-    'Tops & Blouses',
-    'Tops & Shirts',
+    'Tops',
+    'Shirts',
     'Jumpsuits',
     'Outerwear',
   ];

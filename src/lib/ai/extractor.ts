@@ -94,7 +94,7 @@ Return this exact JSON structure:
   "design_code": "<visible style number or code, e.g. 'NP-T 1103', 'ST-51', or ''>",
   "sku": "<visible SKU or style code, or ''>",
   "title": "<garment title, e.g. 'Floral Print Puff Sleeve Wrap Top' or 'Knitting Pants'>",
-  "category": "<one of: Dresses | Co-ord Sets | Tops & Blouses | Jumpsuits | Outerwear | Skirts & Trousers>",
+  "category": "<one of: Dresses | Co-ord Sets | Tops | Shirts | Jumpsuits | Outerwear | Skirts & Trousers>",
   "subcategory": "<e.g. 'Crop Top', 'Wide Leg Trouser', 'Midi Dress', or ''>",
   "description": "<concise wholesale description>",
   "fabric": "<fabric composition from text or visible texture, e.g. 'Knitting', 'Rib Cotton', '100% Cotton'>",
@@ -131,7 +131,7 @@ Return this JSON structure:
     {
       "title": "<garment name from text, or visual description>",
       "sku": "<product code from page text, or '' if not found>",
-      "category": "<Dresses | Co-ord Sets | Tops & Blouses | Jumpsuits | Outerwear | Skirts & Trousers>",
+      "category": "<Dresses | Co-ord Sets | Tops | Shirts | Jumpsuits | Outerwear | Skirts & Trousers>",
       "subcategory": "<specific sub-type or ''>",
       "description": "<from page text or brief visual description>",
       "fabric": "<from page text or '' if not stated>",
@@ -451,7 +451,7 @@ For EACH image, extract:
 - style_group_id (A short identifier to group photos showing the SAME garment design in different colors or views, e.g. "NP-T 1100" or "ST-50". Images that show the exact same style in different colors MUST share the exact same style_group_id so they group into one product with color options)
 - design_code (the specific style number, SKU, or D.NO printed on this image, e.g. "NP-T 1101")
 - title (clean garment name, e.g. "Floral Print V-Neck Crop Top" or "Knitting Pants")
-- category (e.g. "Tops & Blouses", "Bottoms", "Dresses", "Co-ord Sets", "Outerwear")
+- category (e.g. "Tops", "Shirts", "Bottoms", "Dresses", "Co-ord Sets", "Outerwear")
 - fabric (e.g. "Knitting", "Cotton", "Rayon", "Silk", "Linen")
 - price (wholesale price printed, e.g. "Rs.239" or "239")
 - sizes (e.g. "S, M, L, XL" or "Free Size")
@@ -1022,8 +1022,8 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
     const valid = [
       'Dresses',
       'Co-ord Sets',
-      'Tops & Blouses',
-      'Tops & Shirts',
+      'Tops',
+      'Shirts',
       'Jumpsuits',
       'Outerwear',
       'Skirts & Trousers',
@@ -1038,8 +1038,8 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
     // Partial matches
     if (lower.includes('dress') || lower.includes('gown')) return 'Dresses';
     if (lower.includes('coord') || lower.includes('set') || lower.includes('co-ord')) return 'Co-ord Sets';
-    if (lower.includes('shirt')) return 'Tops & Shirts';
-    if (lower.includes('top') || lower.includes('blouse')) return 'Tops & Blouses';
+    if (lower.includes('shirt')) return 'Shirts';
+    if (lower.includes('top') || lower.includes('blouse')) return 'Tops';
     if (lower.includes('jump') || lower.includes('romper')) return 'Jumpsuits';
     if (lower.includes('jacket') || lower.includes('coat') || lower.includes('blazer') || lower.includes('outer')) return 'Outerwear';
     if (lower.includes('skirt') || lower.includes('trouser') || lower.includes('pant')) return 'Skirts & Trousers';

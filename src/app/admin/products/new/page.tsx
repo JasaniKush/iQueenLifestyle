@@ -285,8 +285,8 @@ export default function NewProductPage() {
               >
                 <option value="Dresses">Dresses</option>
                 <option value="Co-ord Sets">Co-ord Sets</option>
-                <option value="Tops &amp; Blouses">Tops &amp; Blouses</option>
-                <option value="Tops &amp; Shirts">Tops &amp; Shirts</option>
+                <option value="Tops">Tops</option>
+                <option value="Shirts">Shirts</option>
                 <option value="Jumpsuits">Jumpsuits</option>
                 <option value="Outerwear">Outerwear</option>
                 <option value="Skirts &amp; Trousers">Skirts &amp; Trousers</option>

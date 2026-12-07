@@ -593,8 +593,8 @@ export default function ProductReviewEditPage() {
                 >
                   <option value="Dresses">Dresses</option>
                   <option value="Co-ord Sets">Co-ord Sets</option>
-                  <option value="Tops & Blouses">Tops & Blouses</option>
-                  <option value="Tops & Shirts">Tops & Shirts</option>
+                  <option value="Tops">Tops</option>
+                  <option value="Shirts">Shirts</option>
                   <option value="Jumpsuits">Jumpsuits</option>
                   <option value="Outerwear">Outerwear</option>
                   <option value="Skirts & Trousers">Skirts & Trousers</option>

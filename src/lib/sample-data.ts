@@ -193,7 +193,7 @@ export const initialProducts: Product[] = [
     id: 'prod-3',
     sku: 'IQL-W26-TP12',
     title: 'Aurelia Organza Peplum Statement Blouse',
-    category: 'Tops & Blouses',
+    category: 'Tops',
     subcategory: 'Evening Tops',
     description: 'Semi-sheer tiered organza peplum top with dramatic balloon sleeves, high collar banded neck, and concealed mother-of-pearl buttons.',
     fabric: 'Silk-Poly Organza with Crepe Camisole Lining',
