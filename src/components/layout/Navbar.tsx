@@ -14,7 +14,6 @@ import {
   X,
   Sparkles,
   ArrowRight,
-  Globe,
   Search,
   Phone,
   MessageSquare,
@@ -53,18 +52,6 @@ export const Navbar: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-charcoal-100 transition-all">
-        {/* Top announcement bar: Responsive across mobile and desktop */}
-        <div className="bg-charcoal-900 text-white text-[10px] sm:text-[11px] py-1 px-3 sm:px-4 text-center tracking-wider font-light flex items-center justify-center gap-2 sm:gap-4 overflow-hidden">
-          <span className="flex items-center gap-1.5 text-gold-300">
-            <Globe className="w-3 h-3 text-gold-400 shrink-0" />
-            <span>Direct Manufacturer &amp; Exporter &bull; Combined Cart MOQ: 100 Pcs</span>
-          </span>
-          <span className="hidden sm:inline text-charcoal-500">•</span>
-          <span className="hidden sm:inline text-charcoal-300">
-            FOB / CIF Worldwide Delivery
-          </span>
-        </div>
-
         {/* Main Navbar: Preserves Desktop (lg:h-20) while compact on mobile (h-16) */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 lg:h-20 gap-4">
