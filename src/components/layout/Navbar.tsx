@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -36,18 +36,52 @@ export const Navbar: React.FC = () => {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
+  const lastScrollYRef = useRef(0);
+  const tickingRef = useRef(false);
 
   const isHomepage = pathname === '/';
 
-  // Track scroll position for glass opacity & shadow transition
+  // Smart scroll-direction auto-hide + glass opacity transition
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 24);
+    lastScrollYRef.current = window.scrollY;
+
+    const updateOnScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      setIsScrolled(currentY > 24);
+
+      if (currentY <= 24 || mobileMenuOpen || mobileSearchOpen) {
+        setIsNavbarVisible(true);
+        lastScrollYRef.current = currentY;
+        tickingRef.current = false;
+        return;
+      }
+
+      const delta = currentY - lastScrollYRef.current;
+      // Ignore small trackpad/touch micro-movements (< 8px) to prevent flickering
+      if (Math.abs(delta) >= 8) {
+        if (delta > 0 && currentY > 80) {
+          setIsNavbarVisible(false);
+        } else if (delta < 0) {
+          setIsNavbarVisible(true);
+        }
+        lastScrollYRef.current = currentY;
+      }
+
+      tickingRef.current = false;
     };
-    handleScroll();
+
+    const handleScroll = () => {
+      if (!tickingRef.current) {
+        tickingRef.current = true;
+        window.requestAnimationFrame(updateOnScroll);
+      }
+    };
+
+    updateOnScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [mobileMenuOpen, mobileSearchOpen]);
 
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
@@ -80,7 +114,11 @@ export const Navbar: React.FC = () => {
       <header
         className={`${
           isHomepage ? 'fixed top-0 inset-x-0' : 'sticky top-0 pb-2'
-        } z-40 pointer-events-none px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 transition-all duration-300`}
+        } z-40 pointer-events-none px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 transition-transform duration-300 ease-out will-change-transform ${
+          isNavbarVisible || mobileMenuOpen || mobileSearchOpen
+            ? 'translate-y-0'
+            : '-translate-y-[120%]'
+        }`}
       >
         {/* Floating Transparent Charcoal Glass Capsule */}
         <div

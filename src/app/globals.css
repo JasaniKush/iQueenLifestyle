@@ -21,20 +21,35 @@ h1, h2, h3, .font-editorial {
   letter-spacing: -0.01em;
 }
 
-/* Custom Scrollbar for Luxury Aesthetics */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #FAFAFA;
-}
-::-webkit-scrollbar-thumb {
-  background: #D4AF37;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #B89748;
+/* Custom Scrollbar for Luxury Aesthetics (Desktop / Fine Pointer only) */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #C5A059 transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #C5A059;
+    border-radius: 9999px;
+    transition: background-color 0.2s ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #84652A;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 
 /* Metallic Gold Shimmer & Borders */
@@ -54,4 +69,25 @@ h1, h2, h3, .font-editorial {
 /* Subtle editorial transitions */
 .transition-editorial {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Full-viewport hero with 100vh fallback and 100svh precision */
+.hero-fullscreen {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+@media (min-width: 768px) {
+  .hero-fullscreen {
+    height: 100vh;
+    height: 100svh;
+    min-height: 640px;
+  }
+}
+
+.hero-mobile-visual {
+  height: 48vh;
+  height: 48svh;
+  min-height: 330px;
+  max-height: 460px;
 }

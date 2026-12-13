@@ -58,69 +58,94 @@ export default async function HomePage() {
     <>
       <JsonLd data={buildFaqPageSchema(HOMEPAGE_FAQS)} />
       <div className="space-y-14 sm:space-y-20 lg:space-y-24 pb-16 sm:pb-20 overflow-x-hidden">
-        {/* 1. HERO SECTION (Optimized for Mobile Meta Ad Visitors & Desktop) */}
-      <section className="relative min-h-[78vh] sm:min-h-[85vh] flex items-center justify-center bg-charcoal-950 overflow-hidden text-white">
-        {/* Background Image with elegant editorial tint */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=2000&auto=format&fit=crop"
+        {/* 1. HERO SECTION — Full-Viewport Editorial Campaign Composition */}
+      <section className="hero-fullscreen relative w-full flex flex-col md:flex-row md:items-center bg-[#0A0A0A] overflow-hidden text-white">
+        {/* Mobile Campaign Visual (< 768px): Dedicated WebP crop keeping both models & outfits clear below floating glass nav */}
+        <div className="hero-mobile-visual md:hidden relative w-full shrink-0 overflow-hidden bg-[#0A0A0A]">
+          <img
+            src="/hero-campaign-mobile.webp"
             alt="iQueen Lifestyle Haute Couture Western Wear Collection"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center opacity-40 scale-105 transition-transform duration-1000"
+            width={1080}
+            height={1102}
+            loading="eager"
+            fetchPriority="high"
+            decoding="sync"
+            className="w-full h-full object-cover object-[50%_10%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-charcoal-950 via-charcoal-950/50 to-transparent" />
+          {/* Subtle top protection for floating glass navbar & seamless bottom fade into text */}
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0A0A0A]/55 via-[#0A0A0A]/20 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/65 to-transparent pointer-events-none" />
         </div>
 
-        {/* Hero Content */}
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4 sm:space-y-6 pt-10 sm:pt-12 pb-12 sm:pb-16">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 text-[11px] sm:text-xs tracking-widest2 sm:tracking-widest3 uppercase font-medium">
-            <Sparkles className="w-3.5 h-3.5 text-gold-400 shrink-0" />
-            <span>Direct Western Wear Manufacturer</span>
-          </div>
+        {/* Tablet (768px–1023px) & Laptop/Desktop (1024px+) Campaign Background — serves exact 1.1MB 6688x3764 WebP on 1024px+ */}
+        <div className="hidden md:block absolute inset-0 z-0">
+          <picture className="block w-full h-full">
+            <source media="(min-width: 1024px)" srcSet="/hero-campaign.webp" type="image/webp" />
+            <img
+              src="/hero-campaign-tablet.webp"
+              alt="iQueen Lifestyle Haute Couture Western Wear Collection"
+              loading="eager"
+              fetchPriority="high"
+              decoding="sync"
+              className="w-full h-full object-cover object-[85%_12%] lg:object-[72%_16%] xl:object-[center_14%]"
+            />
+          </picture>
+          {/* Localized left editorial scrim so white/gold text stays crisp while models on right stay untouched */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/90 via-[#111111]/62 md:via-[#111111]/55 lg:via-[#111111]/38 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0A0A0A]/40 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0A0A0A]/75 via-[#0A0A0A]/25 to-transparent" />
+        </div>
 
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-white leading-tight sm:leading-tight">
-            Tailored for the World. <br />
-            <span className="italic font-light text-gold-300">
-              Fashion Beyond Borders.
-            </span>
-          </h1>
+        {/* Hero Content: Left-Aligned in Negative Space (Desktop/Laptop/Tablet) & Cleanly Framed Below Image (Mobile) */}
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 md:flex-initial flex items-center">
+          <div className="w-full max-w-xl md:max-w-[390px] lg:max-w-[500px] xl:max-w-[560px] text-left space-y-3.5 sm:space-y-5 -mt-4 md:mt-0 pb-7 pt-1 md:pt-24 md:pb-12 lg:pt-28 lg:pb-14">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/45 text-[#DBC187] text-[10px] sm:text-xs tracking-widest2 uppercase font-medium backdrop-blur-xs">
+              <Sparkles className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+              <span>Direct Western Wear Manufacturer</span>
+            </div>
 
-          <p className="max-w-2xl mx-auto text-xs sm:text-base text-charcoal-200 font-light leading-relaxed">
-            Direct factory manufacturing of premium women&apos;s Western wear for global boutique chains, retail distributors, and private labels. Combined wholesale MOQ of 100 pieces across complete orders.
-          </p>
+            <h1 className="font-serif text-3xl sm:text-4xl md:text-[42px] lg:text-5xl xl:text-6xl font-bold tracking-tight text-white leading-[1.08]">
+              Tailored for the World. <br />
+              <span className="italic font-light text-[#DBC187]">
+                Fashion Beyond Borders.
+              </span>
+            </h1>
 
-          <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 max-w-md sm:max-w-none mx-auto w-full">
-            <Link
-              href="/catalogue"
-              className="w-full sm:w-auto px-6 sm:px-8 py-3.5 bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-semibold text-xs uppercase tracking-widest rounded transition shadow-lg flex items-center justify-center gap-2 active:scale-95"
-            >
-              <span>Explore Catalogue</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <p className="max-w-lg text-xs sm:text-sm lg:text-[15px] text-white/85 font-light leading-relaxed">
+              Direct factory manufacturing of premium women&apos;s Western wear for global boutique chains, retail distributors, and private labels. Combined wholesale MOQ of 100 pieces across complete orders.
+            </p>
 
-            <Link
-              href="/register"
-              className="w-full sm:w-auto px-6 sm:px-8 py-3.5 bg-white/10 hover:bg-white/20 text-white font-medium text-xs uppercase tracking-widest rounded border border-white/20 transition backdrop-blur-xs flex items-center justify-center gap-1.5"
-            >
-              <span>Wholesale Buyer Registration</span>
-            </Link>
-          </div>
+            <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-start gap-3 sm:gap-3.5 w-full sm:w-auto">
+              <Link
+                href="/catalogue"
+                className="w-full sm:w-auto px-6 lg:px-7 py-3.5 bg-[#C5A059] hover:bg-[#84652A] text-[#0A0A0A] hover:text-white font-semibold text-xs uppercase tracking-widest rounded-full transition shadow-lg flex items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
+              >
+                <span>Explore Catalogue</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
 
-          <div className="pt-4 sm:pt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-8 lg:gap-12 text-[11px] sm:text-xs text-charcoal-300">
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-gold-400 shrink-0" />
-              <span>100 Pcs Combined Cart MOQ</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-gold-400 shrink-0" />
-              <span>Direct Factory Pricing</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-gold-400 shrink-0" />
-              <span>Worldwide FOB/CIF Dispatch</span>
-            </span>
+              <Link
+                href="/register"
+                className="w-full sm:w-auto px-6 lg:px-7 py-3.5 bg-white/10 hover:bg-white/20 text-white font-medium text-xs uppercase tracking-widest rounded-full border border-white/25 transition backdrop-blur-sm flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                <span>Wholesale Buyer Registration</span>
+              </Link>
+            </div>
+
+            <div className="pt-2 sm:pt-3 flex flex-wrap items-center justify-start gap-x-5 gap-y-2 text-[11px] sm:text-xs text-white/80">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                <span>100 Pcs Combined Cart MOQ</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                <span>Direct Factory Pricing</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                <span>Worldwide FOB/CIF Dispatch</span>
+              </span>
+            </div>
           </div>
         </div>
       </section>
