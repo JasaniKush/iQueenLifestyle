@@ -7,6 +7,7 @@ import { RfqProvider } from '@/lib/rfq-context';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { GlobalRfqDrawer } from '@/components/rfq/GlobalRfqDrawer';
+import { FloatingWhatsAppButton } from '@/components/layout/FloatingWhatsAppButton';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { buildOrganizationSchema, buildWebSiteSchema } from '@/lib/seo';
 
@@ -132,6 +133,7 @@ export default function RootLayout({
             <main className="flex-1">{children}</main>
             <Footer />
             <GlobalRfqDrawer />
+            <FloatingWhatsAppButton />
           </RfqProvider>
         </AuthProvider>
       </body>
