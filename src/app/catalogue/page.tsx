@@ -14,7 +14,10 @@ export const metadata = buildMetadata({
 });
 
 export default async function CataloguePage() {
-  const published = await dataStore.getProducts({ status: 'published' });
+  const [published, activeCats] = await Promise.all([
+    dataStore.getProducts({ status: 'published' }),
+    dataStore.getCategories({ activeOnly: true, includeCounts: false }),
+  ]);
 
   const publicProducts = published.map((p) => ({
     ...p,
@@ -39,7 +42,10 @@ export default async function CataloguePage() {
         ])}
       />
       <Suspense fallback={null}>
-        <CatalogueClient initialProducts={publicProducts} />
+        <CatalogueClient
+          initialProducts={publicProducts}
+          initialCategories={activeCats.map((c) => c.name)}
+        />
       </Suspense>
     </>
   );

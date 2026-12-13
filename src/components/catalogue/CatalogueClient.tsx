@@ -23,9 +23,13 @@ import {
 
 interface CatalogueClientProps {
   initialProducts: Product[];
+  initialCategories?: string[];
 }
 
-export function CatalogueClient({ initialProducts }: CatalogueClientProps) {
+export function CatalogueClient({
+  initialProducts,
+  initialCategories = [],
+}: CatalogueClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isAdmin, isApprovedBuyer } = useAuth();
@@ -38,16 +42,20 @@ export function CatalogueClient({ initialProducts }: CatalogueClientProps) {
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [dynamicCategories, setDynamicCategories] = useState<string[]>(initialCategories);
 
-  const categories = [
-    'all',
-    'Dresses',
-    'Co-ord Sets',
-    'Tops',
-    'Shirts',
-    'Jumpsuits',
-    'Outerwear',
-  ];
+  useEffect(() => {
+    fetch('/api/categories?active=true&includeCounts=false', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.categories)) {
+          setDynamicCategories(data.categories.map((c: { name: string }) => c.name));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const categories = ['all', ...dynamicCategories];
 
   useEffect(() => {
     fetchProducts();

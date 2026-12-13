@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { AdminNav } from '@/components/layout/AdminNav';
 import { formatWholesalePrice } from '@/lib/price-utils';
-import { Product, ProductStatus } from '@/types/database';
+import { Product, ProductStatus, Category } from '@/types/database';
 import {
   Plus,
   Search,
@@ -28,10 +28,20 @@ export default function AdminProductsPage() {
   const [bulkProcessing, setBulkProcessing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [categories, setCategories] = useState<Category[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [togglingPriceId, setTogglingPriceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/categories', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.categories)) setCategories(data.categories);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleToggleProductPrice = async (prod: Product) => {
     const nextVal = !Boolean(prod.show_price);
@@ -287,15 +297,30 @@ export default function AdminProductsPage() {
             )}
           </div>
 
-          <div className="relative min-w-[260px]">
-            <Search className="w-4 h-4 text-charcoal-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by SKU, fabric, title..."
-              className="w-full pl-9 pr-4 py-1.5 text-xs border border-charcoal-300 rounded-full bg-white focus:outline-none focus:border-gold-500"
-            />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="px-3 py-1.5 text-xs border border-charcoal-300 rounded-full bg-white focus:outline-none focus:border-gold-500"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.name}>
+                  {cat.name}{cat.is_active ? '' : ' (Inactive)'}
+                </option>
+              ))}
+            </select>
+
+            <div className="relative min-w-[240px]">
+              <Search className="w-4 h-4 text-charcoal-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by SKU, fabric, title..."
+                className="w-full pl-9 pr-4 py-1.5 text-xs border border-charcoal-300 rounded-full bg-white focus:outline-none focus:border-gold-500"
+              />
+            </div>
           </div>
         </div>
 

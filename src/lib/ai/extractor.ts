@@ -18,6 +18,7 @@ import path from 'path';
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 import { Product, ProductAiMetadata, FieldMetadata } from '@/types/database';
+import { dataStore } from '@/lib/data-store';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { GoogleAIFileManager } from '@google/generative-ai/server';
 import { isSupabaseConfigured, getServiceSupabase } from '@/lib/supabase';
@@ -308,7 +309,7 @@ export class AiCatalogueExtractor {
       );
     }
 
-    return this.buildDraftFromParsed(
+    return await this.buildDraftFromParsed(
       parsed,
       [{ url: imageUrl, is_primary: true, filename: file.name }],
       existingCatalog,
@@ -565,7 +566,7 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
               }
             }
           } else {
-            const draft = this.buildDraftFromParsed(
+            const draft = await this.buildDraftFromParsed(
               parsed,
               [{ url: resolvedUrl, is_primary: true, filename: img.filename, page_number: img.page_number }],
               existingCatalog,
@@ -667,7 +668,7 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
 
     for (let i = 0; i < parsed.products.length; i++) {
       const p = parsed.products[i];
-      const draft = this.buildDraftFromParsed(
+      const draft = await this.buildDraftFromParsed(
         p,
         [
           {
@@ -797,7 +798,7 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
         );
       }
 
-      const normalizedCategory = this.normalizeCategory(category);
+      const normalizedCategory = await this.normalizeCategory(category);
 
       drafts.push({
         sku: skuFinal,
@@ -902,13 +903,13 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
 
   // ─── Shared builder ───────────────────────────────────────────────────────
 
-  private buildDraftFromParsed(
+  private async buildDraftFromParsed(
     parsed: Record<string, any>,
     images: ExtractedProductDraft['images'],
     existingCatalog: Product[],
     index: number,
     source: ExtractedProductDraft['extraction_source']
-  ): ExtractedProductDraft {
+  ): Promise<ExtractedProductDraft> {
     const timestamp = Date.now().toString().slice(-5);
     const prefix = source === 'image_vision' ? 'IMG' : source === 'pdf_vision' ? 'PDF' : 'XLS';
     const sku = `IQL-${prefix}-${timestamp}-${(index + 1).toString().padStart(2, '0')}`;
@@ -951,7 +952,7 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
       : [];
 
     const title = (parsed.title || '').trim() || `Extracted Garment — ${sku}`;
-    const category = this.normalizeCategory(parsed.category || '');
+    const category = await this.normalizeCategory(parsed.category || '');
 
     const duplicates = this.findDuplicates(title, sku, existingCatalog);
     if (duplicates.length > 0) {
@@ -1018,32 +1019,29 @@ Return ONLY a valid JSON array of ${batch.length} objects with these exact keys:
     }
   }
 
-  private normalizeCategory(raw: string): string {
-    const valid = [
-      'Dresses',
-      'Co-ord Sets',
-      'Tops',
-      'Shirts',
-      'Jumpsuits',
-      'Outerwear',
-      'Skirts & Trousers',
-    ];
-    if (!raw) return 'Dresses';
-    const lower = raw.toLowerCase();
+  private async normalizeCategory(raw: string): Promise<string> {
+    const activeCats = await dataStore.getCategories({ activeOnly: true, includeCounts: false });
+    const valid = activeCats.map((c) => c.name);
+    const defaultCategory = valid[0] || 'Dresses';
+    if (!raw) return defaultCategory;
+    const lower = raw.toLowerCase().trim();
+    const resolveValid = (candidate: string) =>
+      valid.find((v) => v.toLowerCase() === candidate.toLowerCase()) || defaultCategory;
+
     for (const v of valid) {
       if (lower.includes(v.toLowerCase()) || v.toLowerCase().includes(lower)) {
         return v;
       }
     }
-    // Partial matches
-    if (lower.includes('dress') || lower.includes('gown')) return 'Dresses';
-    if (lower.includes('coord') || lower.includes('set') || lower.includes('co-ord')) return 'Co-ord Sets';
-    if (lower.includes('shirt')) return 'Shirts';
-    if (lower.includes('top') || lower.includes('blouse')) return 'Tops';
-    if (lower.includes('jump') || lower.includes('romper')) return 'Jumpsuits';
-    if (lower.includes('jacket') || lower.includes('coat') || lower.includes('blazer') || lower.includes('outer')) return 'Outerwear';
-    if (lower.includes('skirt') || lower.includes('trouser') || lower.includes('pant')) return 'Skirts & Trousers';
-    return 'Dresses';
+    // Partial matches mapped to active dynamic categories
+    if (lower.includes('dress') || lower.includes('gown')) return resolveValid('Dresses');
+    if (lower.includes('coord') || lower.includes('set') || lower.includes('co-ord')) return resolveValid('Co-ord Sets');
+    if (lower.includes('shirt')) return resolveValid('Shirts');
+    if (lower.includes('top') || lower.includes('blouse')) return resolveValid('Tops');
+    if (lower.includes('jump') || lower.includes('romper')) return resolveValid('Jumpsuits');
+    if (lower.includes('jacket') || lower.includes('coat') || lower.includes('blazer') || lower.includes('outer')) return resolveValid('Outerwear');
+    if (lower.includes('skirt') || lower.includes('trouser') || lower.includes('pant')) return resolveValid('Skirts & Trousers');
+    return defaultCategory;
   }
 
   private findDuplicates(

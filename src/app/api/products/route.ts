@@ -97,6 +97,24 @@ export async function POST(request: Request) {
 
     const ip = extractSafeIp(request);
 
+    const activeCategories = await dataStore.getCategories({ activeOnly: true, includeCounts: false });
+    const activeByName = new Map(
+      activeCategories.map((c) => [c.name.trim().toLowerCase(), c])
+    );
+
+    const resolveActiveCategory = (rawCategory: unknown) => {
+      const cleaned = sanitizeHtml(String(rawCategory || ''));
+      if (!cleaned) return null;
+      const lower = cleaned.toLowerCase();
+      const alias =
+        lower === 'tops & blouses' || lower === 'tops and blouses'
+          ? 'tops'
+          : lower === 'tops & shirts' || lower === 'tops and shirts'
+          ? 'shirts'
+          : lower;
+      return activeByName.get(alias) || null;
+    };
+
     // Support both single manual product creation and multi-item array creation
     if (Array.isArray(body.products) || Array.isArray(body)) {
       const rawItems = Array.isArray(body) ? body : body.products;
@@ -108,6 +126,17 @@ export async function POST(request: Request) {
         if (item.title) item.title = sanitizeHtml(item.title);
         if (item.description) item.description = sanitizeHtml(item.description);
         if (item.fabric) item.fabric = sanitizeHtml(item.fabric);
+        if (item.category) {
+          const matchedCat = resolveActiveCategory(item.category);
+          if (!matchedCat) {
+            return NextResponse.json(
+              { error: `Category "${sanitizeHtml(String(item.category))}" is inactive or does not exist.` },
+              { status: 400 }
+            );
+          }
+          item.category = matchedCat.name;
+          item.category_id = matchedCat.id;
+        }
         created.push(await dataStore.createProduct(item));
       }
 
@@ -129,6 +158,19 @@ export async function POST(request: Request) {
       });
 
       return NextResponse.json({ products: created, count: created.length, success: true }, { status: 201 });
+    }
+
+    // Validate selected category is active for newly created single product
+    if (body.category) {
+      const matchedCat = resolveActiveCategory(body.category);
+      if (!matchedCat) {
+        return NextResponse.json(
+          { error: `Category "${sanitizeHtml(String(body.category))}" is inactive or does not exist. Please select an active category.` },
+          { status: 400 }
+        );
+      }
+      body.category = matchedCat.name;
+      body.category_id = matchedCat.id;
     }
 
     // Sanitize text fields against XSS

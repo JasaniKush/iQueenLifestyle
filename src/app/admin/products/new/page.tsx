@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, KeyboardEvent } from 'react';
+import React, { useState, useEffect, KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AdminNav } from '@/components/layout/AdminNav';
 import { PerProductPriceControl } from '@/components/admin/PerProductPriceControl';
+import { Category } from '@/types/database';
 import { ArrowLeft, CheckCircle, X, Plus, UploadCloud, Loader2, GripVertical, AlertTriangle } from 'lucide-react';
 
 interface UploadedProductImage {
@@ -58,6 +59,36 @@ export default function NewProductPage() {
   const [editingSizeValue, setEditingSizeValue] = useState('');
 
   const [saving, setSaving] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/categories?active=true', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        const list: Category[] = Array.isArray(data.categories) ? data.categories : [];
+        setCategories(list);
+        if (list.length > 0) {
+          setFormData((prev) => {
+            const exists = list.some((c) => c.name === prev.category);
+            if (exists) return prev;
+            const preferred = list.find((c) => c.name === 'Dresses') || list[0];
+            return { ...prev, category: preferred.name };
+          });
+        } else {
+          setFormData((prev) => ({ ...prev, category: '' }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCategoriesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ── Colour helpers ──────────────────────────────────────────────────────
   const handleAddColor = () => {
@@ -281,15 +312,20 @@ export default function NewProductPage() {
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                disabled={categoriesLoading && categories.length === 0}
                 className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none bg-white"
               >
-                <option value="Dresses">Dresses</option>
-                <option value="Co-ord Sets">Co-ord Sets</option>
-                <option value="Tops">Tops</option>
-                <option value="Shirts">Shirts</option>
-                <option value="Jumpsuits">Jumpsuits</option>
-                <option value="Outerwear">Outerwear</option>
-                <option value="Skirts &amp; Trousers">Skirts &amp; Trousers</option>
+                {categoriesLoading ? (
+                  <option value="">Loading categories...</option>
+                ) : categories.length === 0 ? (
+                  <option value="">No active categories available</option>
+                ) : (
+                  categories.map((cat) => (
+                    <option key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 

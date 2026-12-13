@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AdminNav } from '@/components/layout/AdminNav';
 import { PerProductPriceControl } from '@/components/admin/PerProductPriceControl';
-import { Product, ProductStatus } from '@/types/database';
+import { Product, ProductStatus, Category } from '@/types/database';
 import {
   ArrowLeft,
   Sparkles,
@@ -46,9 +46,18 @@ export default function ProductReviewEditPage() {
   const [editingSizeValue, setEditingSizeValue] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
 
   useEffect(() => {
     fetchProduct();
+    fetch('/api/categories?active=true', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.categories)) {
+          setCategories(data.categories);
+        }
+      })
+      .catch(() => {});
   }, [id]);
 
   const fetchProduct = async () => {
@@ -591,13 +600,19 @@ export default function ProductReviewEditPage() {
                   onChange={(e) => handleFieldChange('category', e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none bg-white"
                 >
-                  <option value="Dresses">Dresses</option>
-                  <option value="Co-ord Sets">Co-ord Sets</option>
-                  <option value="Tops">Tops</option>
-                  <option value="Shirts">Shirts</option>
-                  <option value="Jumpsuits">Jumpsuits</option>
-                  <option value="Outerwear">Outerwear</option>
-                  <option value="Skirts & Trousers">Skirts & Trousers</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
+                  {product.category &&
+                    !categories.some(
+                      (c) => c.name.toLowerCase() === product.category.trim().toLowerCase()
+                    ) && (
+                      <option value={product.category}>
+                        {product.category} (Inactive)
+                      </option>
+                    )}
                 </select>
               </div>
 

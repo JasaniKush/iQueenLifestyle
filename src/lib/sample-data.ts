@@ -1,4 +1,4 @@
-import { Product, Collection, Profile, Company, Enquiry, SiteSettings } from '@/types/database';
+import { Product, Collection, Category, Profile, Company, Enquiry, SiteSettings } from '@/types/database';
 
 export const initialSiteSettings: SiteSettings = {
   id: 'site-settings-1',
@@ -11,6 +11,86 @@ export const initialSiteSettings: SiteSettings = {
   min_order_quantity_default: 100,
   supported_currencies: ['USD', 'EUR', 'GBP', 'INR'],
 };
+
+export const initialCategories: Category[] = [
+  {
+    id: '11111111-1111-4111-8111-111111111101',
+    name: 'Dresses',
+    slug: 'dresses',
+    description: 'Contemporary Western dresses tailored for wholesale & international retail.',
+    image_url: '',
+    is_active: true,
+    display_order: 1,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111102',
+    name: 'Co-ord Sets',
+    slug: 'co-ord-sets',
+    description: 'Coordinated two-piece sets in premium textured & woven fabrics.',
+    image_url: '',
+    is_active: true,
+    display_order: 2,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111103',
+    name: 'Tops',
+    slug: 'tops',
+    description: 'Elevated fashion tops, fitted silhouettes, and boutique blouses.',
+    image_url: '',
+    is_active: true,
+    display_order: 3,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111104',
+    name: 'Shirts',
+    slug: 'shirts',
+    description: "Tailored women's shirts, resort shirts, and structured poplin styles.",
+    image_url: '',
+    is_active: true,
+    display_order: 4,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111105',
+    name: 'Jumpsuits',
+    slug: 'jumpsuits',
+    description: 'One-piece jumpsuits and utility silhouettes for wholesale assortments.',
+    image_url: '',
+    is_active: true,
+    display_order: 5,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111106',
+    name: 'Outerwear',
+    slug: 'outerwear',
+    description: 'Structured blazers, trenches, and trans-seasonal jackets.',
+    image_url: '',
+    is_active: true,
+    display_order: 6,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111107',
+    name: 'Skirts & Trousers',
+    slug: 'skirts-trousers',
+    description: 'Wide-leg tailored trousers and modern boutique skirts.',
+    image_url: '',
+    is_active: true,
+    display_order: 7,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+];
 
 export const initialCollections: Collection[] = [
   {

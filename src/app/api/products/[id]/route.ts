@@ -69,6 +69,31 @@ export async function PUT(
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     }
 
+    // If changing to a different category, require the new category to be active;
+    // retaining the product's existing category (even if deactivated) is allowed.
+    if (typeof body.category === 'string' && body.category.trim()) {
+      const requestedName = body.category.trim();
+      const unchangedCategory =
+        requestedName.toLowerCase() === String(previous.category || '').trim().toLowerCase();
+      if (!unchangedCategory) {
+        const activeCategories = await dataStore.getCategories({
+          activeOnly: true,
+          includeCounts: false,
+        });
+        const matched = activeCategories.find(
+          (c) => c.name.trim().toLowerCase() === requestedName.toLowerCase()
+        );
+        if (!matched) {
+          return NextResponse.json(
+            { error: `Category "${requestedName}" is inactive or does not exist. Please select an active category.` },
+            { status: 400 }
+          );
+        }
+        body.category = matched.name;
+        body.category_id = matched.id;
+      }
+    }
+
     const updated = await dataStore.updateProduct(params.id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });

@@ -85,6 +85,7 @@ export interface Product {
   sku: string;
   title: string;
   category: string;
+  category_id?: string;
   subcategory?: string;
   description: string;
   fabric: string;
@@ -150,6 +151,19 @@ export interface Collection {
   season_year?: string;
   created_at?: string;
   products_count?: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  image_url?: string;
+  is_active: boolean;
+  display_order: number;
+  product_count?: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CollectionProduct {

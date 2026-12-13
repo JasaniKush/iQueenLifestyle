@@ -1,6 +1,7 @@
 import {
   Product,
   Collection,
+  Category,
   Profile,
   Company,
   Enquiry,
@@ -15,6 +16,7 @@ import {
 import {
   initialProducts,
   initialCollections,
+  initialCategories,
   initialCompanies,
   initialProfiles,
   initialEnquiries,
@@ -26,6 +28,7 @@ class HybridDataStore {
   // In-memory fallback / cache
   private products: Product[] = [...initialProducts];
   private collections: Collection[] = [...initialCollections];
+  private categories: Category[] = [...initialCategories];
   private companies: Company[] = [...initialCompanies];
   private profiles: Profile[] = [...initialProfiles];
   private enquiries: Enquiry[] = [...initialEnquiries];
@@ -49,6 +52,46 @@ class HybridDataStore {
 
   private invalidateProductsCache() {
     this.productsCache.clear();
+  }
+
+  private normalizeCategoryName(raw?: string): string {
+    const trimmed = String(raw || '').trim();
+    const lower = trimmed.toLowerCase();
+    if (lower === 'tops & blouses' || lower === 'tops and blouses') return 'Tops';
+    if (lower === 'tops & shirts' || lower === 'tops and shirts') return 'Shirts';
+    return trimmed;
+  }
+
+  private slugifyCategory(name: string): string {
+    return (
+      name
+        .toLowerCase()
+        .trim()
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || `category-${Date.now()}`
+    );
+  }
+
+  private isMissingCategoryTableError(err: any): boolean {
+    const code = String(err?.code || '');
+    const msg = String(err?.message || '').toLowerCase();
+    return (
+      code === '42P01' ||
+      code === 'PGRST205' ||
+      (msg.includes('categories') && (msg.includes('does not exist') || msg.includes('schema cache')))
+    );
+  }
+
+  private isMissingColumnError(err: any): boolean {
+    const code = String(err?.code || '');
+    const msg = String(err?.message || '').toLowerCase();
+    return (
+      code === '42703' ||
+      code === 'PGRST204' ||
+      msg.includes('column') && msg.includes('does not exist') ||
+      msg.includes('schema cache')
+    );
   }
 
   // =================== PRODUCTS ===================
@@ -102,12 +145,8 @@ class HybridDataStore {
             id: p.id,
             sku: p.product_code || p.sku,
             title: p.product_name || p.title,
-            category:
-              p.category === 'Tops & Blouses'
-                ? 'Tops'
-                : p.category === 'Tops & Shirts'
-                ? 'Shirts'
-                : p.category,
+            category: this.normalizeCategoryName(p.category),
+            category_id: p.category_id || undefined,
             subcategory: p.subcategory,
             description: p.description,
             fabric: p.fabric,
@@ -293,8 +332,20 @@ class HybridDataStore {
 
   async createProduct(data: Omit<Product, 'id' | 'created_at' | 'updated_at'>): Promise<Product> {
     const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'prod-' + Math.random().toString(36).substring(2, 9);
+    const normalizedCategory = this.normalizeCategoryName(data.category) || 'Tops';
+    let resolvedCategoryId = data.category_id;
+    if (!resolvedCategoryId) {
+      const cats = await this.getCategories({ includeCounts: false });
+      const matched = cats.find(
+        (c) => c.name.trim().toLowerCase() === normalizedCategory.toLowerCase()
+      );
+      if (matched) resolvedCategoryId = matched.id;
+    }
+
     const newProduct: Product = {
       ...data,
+      category: normalizedCategory,
+      category_id: resolvedCategoryId,
       show_price: Boolean(data.show_price ?? false),
       id,
       created_at: new Date().toISOString(),
@@ -309,13 +360,14 @@ class HybridDataStore {
         const pubStatus = newProduct.status === 'published' ? 'published' : (newProduct.status === 'archived' ? 'archived' : 'draft');
         const revStatus = newProduct.status === 'published' ? 'reviewed' : 'pending_review';
 
-        const { error } = await client.from('products').insert({
+        const insertPayload: Record<string, any> = {
           id: newProduct.id,
           product_code: newProduct.sku,
           sku: newProduct.sku,
           product_name: newProduct.title,
           title: newProduct.title,
           category: newProduct.category || 'Tops',
+          ...(newProduct.category_id ? { category_id: newProduct.category_id } : {}),
           subcategory: newProduct.subcategory,
           description: newProduct.description,
           fabric: newProduct.fabric || 'Knitting',
@@ -344,7 +396,14 @@ class HybridDataStore {
             show_price: Boolean(newProduct.show_price ?? false),
           },
           admin_notes: newProduct.admin_notes,
-        });
+        };
+
+        let { error } = await client.from('products').insert(insertPayload);
+        if (error && insertPayload.category_id && this.isMissingColumnError(error)) {
+          delete insertPayload.category_id;
+          const retryRes = await client.from('products').insert(insertPayload);
+          error = retryRes.error;
+        }
 
         if (!error && newProduct.images && newProduct.images.length > 0) {
           await client.from('product_images').insert(
@@ -376,6 +435,17 @@ class HybridDataStore {
         const payload: Record<string, any> = { ...updates, updated_at: new Date().toISOString() };
         if (updates.sku) payload.product_code = updates.sku;
         if (updates.title) payload.product_name = updates.title;
+        if (updates.category !== undefined) {
+          const normalized = this.normalizeCategoryName(updates.category);
+          payload.category = normalized;
+          if (!updates.category_id) {
+            const cats = await this.getCategories({ includeCounts: false });
+            const matched = cats.find(
+              (c) => c.name.trim().toLowerCase() === normalized.toLowerCase()
+            );
+            if (matched) payload.category_id = matched.id;
+          }
+        }
         if (updates.status) {
           payload.status = updates.status;
           payload.publishing_status = updates.status === 'published' ? 'published' : (updates.status === 'archived' ? 'archived' : 'draft');
@@ -416,7 +486,12 @@ class HybridDataStore {
         delete payload.price_currency;
         delete payload.show_price;
 
-        const { error: updErr } = await client.from('products').update(payload).eq('id', id);
+        let { error: updErr } = await client.from('products').update(payload).eq('id', id);
+        if (updErr && payload.category_id !== undefined && this.isMissingColumnError(updErr)) {
+          delete payload.category_id;
+          const retryRes = await client.from('products').update(payload).eq('id', id);
+          updErr = retryRes.error;
+        }
         if (updErr) {
           console.warn('[DataStore] Supabase updateProduct error:', updErr);
         }
@@ -591,6 +666,477 @@ class HybridDataStore {
     });
 
     return { updatedCount: totalUpdated };
+  }
+
+  // =================== CATEGORIES ===================
+  async getCategories(params?: {
+    activeOnly?: boolean;
+    status?: 'all' | 'active' | 'inactive';
+    search?: string;
+    includeCounts?: boolean;
+  }): Promise<Category[]> {
+    let rows: Category[] = [];
+    let loadedFromDb = false;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('categories')
+          .select('*')
+          .order('display_order', { ascending: true })
+          .order('created_at', { ascending: true });
+
+        if (!error && Array.isArray(data)) {
+          rows = data.map((c: any) => ({
+            id: c.id,
+            name: c.name,
+            slug: c.slug,
+            description: c.description || '',
+            image_url: c.image_url || '',
+            is_active: c.is_active !== false,
+            display_order: typeof c.display_order === 'number' ? c.display_order : 0,
+            created_at: c.created_at || new Date().toISOString(),
+            updated_at: c.updated_at || c.created_at || new Date().toISOString(),
+          }));
+          loadedFromDb = true;
+          this.categories = [...rows];
+        } else if (error && !this.isMissingCategoryTableError(error)) {
+          console.warn('[DataStore] Supabase getCategories error:', error);
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getCategories fallback:', err);
+      }
+    }
+
+    if (!loadedFromDb) {
+      rows = [...this.categories];
+    }
+
+    if (params?.includeCounts !== false) {
+      try {
+        const allProducts = await this.getProducts({ status: 'all' });
+        const countsById = new Map<string, number>();
+        const countsByName = new Map<string, number>();
+
+        for (const p of allProducts) {
+          if (p.category_id) {
+            countsById.set(p.category_id, (countsById.get(p.category_id) || 0) + 1);
+          }
+          const normName = this.normalizeCategoryName(p.category).toLowerCase();
+          if (normName) {
+            countsByName.set(normName, (countsByName.get(normName) || 0) + 1);
+          }
+        }
+
+        rows = rows.map((cat) => {
+          const nameKey = cat.name.trim().toLowerCase();
+          // Avoid double-counting: count unique products matching either id or normalized name
+          const count = allProducts.filter(
+            (p) =>
+              p.category_id === cat.id ||
+              this.normalizeCategoryName(p.category).toLowerCase() === nameKey
+          ).length;
+          return {
+            ...cat,
+            product_count: count,
+          };
+        });
+      } catch {
+        rows = rows.map((cat) => ({ ...cat, product_count: 0 }));
+      }
+    }
+
+    rows.sort((a, b) => {
+      if (a.display_order !== b.display_order) return a.display_order - b.display_order;
+      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    });
+
+    if (params?.activeOnly || params?.status === 'active') {
+      rows = rows.filter((c) => c.is_active);
+    } else if (params?.status === 'inactive') {
+      rows = rows.filter((c) => !c.is_active);
+    }
+
+    if (params?.search) {
+      const q = params.search.trim().toLowerCase();
+      if (q) {
+        rows = rows.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            (c.description && c.description.toLowerCase().includes(q)) ||
+            c.slug.toLowerCase().includes(q)
+        );
+      }
+    }
+
+    return rows;
+  }
+
+  async getCategoryById(id: string): Promise<Category | null> {
+    const all = await this.getCategories({ includeCounts: true });
+    return all.find((c) => c.id === id) || null;
+  }
+
+  async createCategory(input: {
+    name: string;
+    description?: string;
+    image_url?: string;
+    is_active?: boolean;
+    display_order?: number;
+  }): Promise<Category> {
+    const name = String(input.name || '').trim();
+    if (!name) {
+      throw new Error('Category name is required.');
+    }
+
+    const existingAll = await this.getCategories({ includeCounts: false });
+    const dup = existingAll.find(
+      (c) => c.name.trim().toLowerCase() === name.toLowerCase()
+    );
+    if (dup) {
+      throw new Error(`Category "${dup.name}" already exists.`);
+    }
+
+    const baseSlug = this.slugifyCategory(name);
+    let slug = baseSlug;
+    let suffix = 2;
+    const slugSet = new Set(existingAll.map((c) => c.slug.toLowerCase()));
+    while (slugSet.has(slug.toLowerCase())) {
+      slug = `${baseSlug}-${suffix++}`;
+    }
+
+    const maxOrder = existingAll.reduce(
+      (max, c) => (c.display_order > max ? c.display_order : max),
+      0
+    );
+    const displayOrder =
+      typeof input.display_order === 'number' && !Number.isNaN(input.display_order)
+        ? Math.max(0, Math.floor(input.display_order))
+        : maxOrder + 1;
+
+    const now = new Date().toISOString();
+    const id =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : 'cat-' + Math.random().toString(36).substring(2, 10);
+
+    const newCategory: Category = {
+      id,
+      name,
+      slug,
+      description: String(input.description || '').trim(),
+      image_url: String(input.image_url || '').trim(),
+      is_active: input.is_active !== false,
+      display_order: displayOrder,
+      product_count: 0,
+      created_at: now,
+      updated_at: now,
+    };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data: inserted, error } = await client
+          .from('categories')
+          .insert({
+            id: newCategory.id,
+            name: newCategory.name,
+            slug: newCategory.slug,
+            description: newCategory.description,
+            image_url: newCategory.image_url,
+            is_active: newCategory.is_active,
+            display_order: newCategory.display_order,
+            created_at: now,
+            updated_at: now,
+          })
+          .select()
+          .single();
+
+        if (!error && inserted) {
+          const mapped: Category = {
+            ...newCategory,
+            ...(inserted as any),
+            product_count: 0,
+          };
+          this.categories.push(mapped);
+          return mapped;
+        }
+
+        if (error && !this.isMissingCategoryTableError(error)) {
+          throw new Error(error.message || 'Failed to create category in database.');
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingCategoryTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    this.categories.push(newCategory);
+    return newCategory;
+  }
+
+  async updateCategory(
+    id: string,
+    updates: {
+      name?: string;
+      description?: string;
+      image_url?: string;
+      is_active?: boolean;
+      display_order?: number;
+    }
+  ): Promise<{ category: Category; previousName: string; renamedProductsCount: number } | null> {
+    const existingAll = await this.getCategories({ includeCounts: true });
+    const existing = existingAll.find((c) => c.id === id);
+    if (!existing) return null;
+
+    const previousName = existing.name;
+    let nextName = existing.name;
+    let nextSlug = existing.slug;
+
+    if (updates.name !== undefined) {
+      const cleaned = String(updates.name).trim();
+      if (!cleaned) {
+        throw new Error('Category name cannot be empty.');
+      }
+      const dup = existingAll.find(
+        (c) => c.id !== id && c.name.trim().toLowerCase() === cleaned.toLowerCase()
+      );
+      if (dup) {
+        throw new Error(`Category "${dup.name}" already exists.`);
+      }
+      nextName = cleaned;
+      if (cleaned.toLowerCase() !== previousName.toLowerCase()) {
+        const baseSlug = this.slugifyCategory(cleaned);
+        let candidate = baseSlug;
+        let suffix = 2;
+        const slugSet = new Set(
+          existingAll.filter((c) => c.id !== id).map((c) => c.slug.toLowerCase())
+        );
+        while (slugSet.has(candidate.toLowerCase())) {
+          candidate = `${baseSlug}-${suffix++}`;
+        }
+        nextSlug = candidate;
+      }
+    }
+
+    const now = new Date().toISOString();
+    const nextCategory: Category = {
+      ...existing,
+      name: nextName,
+      slug: nextSlug,
+      description:
+        updates.description !== undefined ? String(updates.description).trim() : existing.description || '',
+      image_url:
+        updates.image_url !== undefined ? String(updates.image_url).trim() : existing.image_url || '',
+      is_active:
+        updates.is_active !== undefined ? Boolean(updates.is_active) : existing.is_active,
+      display_order:
+        updates.display_order !== undefined && !Number.isNaN(Number(updates.display_order))
+          ? Math.max(0, Math.floor(Number(updates.display_order)))
+          : existing.display_order,
+      updated_at: now,
+    };
+
+    const nameChanged = nextName !== previousName;
+    let renamedProductsCount = 0;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data: updatedRow, error } = await client
+          .from('categories')
+          .update({
+            name: nextCategory.name,
+            slug: nextCategory.slug,
+            description: nextCategory.description,
+            image_url: nextCategory.image_url,
+            is_active: nextCategory.is_active,
+            display_order: nextCategory.display_order,
+            updated_at: now,
+          })
+          .eq('id', id)
+          .select()
+          .maybeSingle();
+
+        if (error && !this.isMissingCategoryTableError(error)) {
+          throw new Error(error.message || 'Failed to update category.');
+        }
+
+        if (!error && updatedRow && nameChanged) {
+          // Propagate category rename to existing products (match by category_id or old category name)
+          const allProducts = await this.getProducts({ status: 'all' });
+          const matchingIds = allProducts
+            .filter(
+              (p) =>
+                p.category_id === id ||
+                this.normalizeCategoryName(p.category).toLowerCase() ===
+                  previousName.trim().toLowerCase()
+            )
+            .map((p) => p.id);
+
+          if (matchingIds.length > 0) {
+            const { error: prodUpdErr } = await client
+              .from('products')
+              .update({ category: nextName, category_id: id, updated_at: now })
+              .in('id', matchingIds);
+
+            if (prodUpdErr && this.isMissingColumnError(prodUpdErr)) {
+              await client
+                .from('products')
+                .update({ category: nextName, updated_at: now })
+                .in('id', matchingIds);
+            }
+            renamedProductsCount = matchingIds.length;
+          }
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingCategoryTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    // Always sync in-memory state + product associations
+    const memIdx = this.categories.findIndex((c) => c.id === id);
+    if (memIdx !== -1) {
+      this.categories[memIdx] = nextCategory;
+    } else {
+      this.categories.push(nextCategory);
+    }
+
+    if (nameChanged) {
+      let memRenamed = 0;
+      this.products = this.products.map((p) => {
+        if (
+          p.category_id === id ||
+          this.normalizeCategoryName(p.category).toLowerCase() === previousName.trim().toLowerCase()
+        ) {
+          memRenamed++;
+          return { ...p, category: nextName, category_id: id, updated_at: now };
+        }
+        return p;
+      });
+      if (renamedProductsCount === 0) renamedProductsCount = memRenamed;
+      this.invalidateProductsCache();
+    }
+
+    return {
+      category: nextCategory,
+      previousName,
+      renamedProductsCount,
+    };
+  }
+
+  async deleteCategory(
+    id: string,
+    reassignToCategoryId?: string
+  ): Promise<{
+    deletedCategory: Category;
+    reassignedCount: number;
+    reassignedTo?: string;
+  }> {
+    const existingAll = await this.getCategories({ includeCounts: true });
+    const existing = existingAll.find((c) => c.id === id);
+    if (!existing) {
+      throw new Error('Category not found.');
+    }
+
+    const allProducts = await this.getProducts({ status: 'all' });
+    const associatedProducts = allProducts.filter(
+      (p) =>
+        p.category_id === id ||
+        this.normalizeCategoryName(p.category).toLowerCase() ===
+          existing.name.trim().toLowerCase()
+    );
+
+    let targetCategory: Category | undefined;
+    if (associatedProducts.length > 0) {
+      if (!reassignToCategoryId) {
+        throw new Error(
+          `Cannot delete "${existing.name}" because ${associatedProducts.length} product(s) belong to it. Please select another category to reassign them first.`
+        );
+      }
+      if (reassignToCategoryId === id) {
+        throw new Error('Reassignment target category must be different from the category being deleted.');
+      }
+      targetCategory = existingAll.find((c) => c.id === reassignToCategoryId);
+      if (!targetCategory) {
+        throw new Error('Selected reassignment category does not exist.');
+      }
+    }
+
+    const now = new Date().toISOString();
+
+    if (targetCategory && associatedProducts.length > 0) {
+      const targetIds = associatedProducts.map((p) => p.id);
+      if (isSupabaseConfigured()) {
+        try {
+          const client = getServiceSupabase();
+          const { error: reassignErr } = await client
+            .from('products')
+            .update({
+              category: targetCategory.name,
+              category_id: targetCategory.id,
+              updated_at: now,
+            })
+            .in('id', targetIds);
+
+          if (reassignErr && this.isMissingColumnError(reassignErr)) {
+            const { error: fallbackErr } = await client
+              .from('products')
+              .update({
+                category: targetCategory.name,
+                updated_at: now,
+              })
+              .in('id', targetIds);
+            if (fallbackErr) {
+              throw new Error(fallbackErr.message || 'Failed to reassign products before deletion.');
+            }
+          } else if (reassignErr) {
+            throw new Error(reassignErr.message || 'Failed to reassign products before deletion.');
+          }
+        } catch (err: any) {
+          if (err?.message) throw err;
+        }
+      }
+
+      const idSet = new Set(targetIds);
+      this.products = this.products.map((p) =>
+        idSet.has(p.id)
+          ? {
+              ...p,
+              category: targetCategory!.name,
+              category_id: targetCategory!.id,
+              updated_at: now,
+            }
+          : p
+      );
+      this.invalidateProductsCache();
+    }
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { error } = await client.from('categories').delete().eq('id', id);
+        if (error && !this.isMissingCategoryTableError(error)) {
+          throw new Error(error.message || 'Failed to delete category.');
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingCategoryTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    this.categories = this.categories.filter((c) => c.id !== id);
+
+    return {
+      deletedCategory: existing,
+      reassignedCount: associatedProducts.length,
+      reassignedTo: targetCategory?.name,
+    };
   }
 
   // =================== COLLECTIONS ===================
