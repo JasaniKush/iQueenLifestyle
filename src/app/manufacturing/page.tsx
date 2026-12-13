@@ -145,14 +145,40 @@ export default function ManufacturingPage() {
         <section className="p-5 sm:p-8 rounded-xl bg-charcoal-900 text-white flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6">
           <div className="space-y-2 max-w-xl">
             <span className="text-[10px] font-bold tracking-widest2 uppercase text-gold-400">
-              Factory Location &amp; Showroom
+              Factory Location &amp; Showroom — Surat, Gujarat
             </span>
             <h3 className="font-serif text-2xl font-bold">
-              Visit Our Production Facility in Surat
+              Visit Our Production Facility in Surat, Gujarat
             </h3>
             <p className="text-xs text-charcoal-300 leading-relaxed">
-              We welcome prospective international buyers, brand designers, and retail sourcing managers for scheduled factory tours and showroom fabric evaluations.
+              We welcome prospective international buyers, brand designers, and retail sourcing managers for scheduled factory tours and showroom fabric evaluations across our Duchess Satin, Crepe, Georgette, Viscose, European Linen, and Rib Cotton wholesale lines.
             </p>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Link
+                href="/catalogue/category/dresses"
+                className="text-[11px] px-3 py-1 rounded-full bg-white/10 text-gold-300 hover:bg-gold-500 hover:text-charcoal-950 transition"
+              >
+                Wholesale Dresses
+              </Link>
+              <Link
+                href="/catalogue/category/co-ord-sets"
+                className="text-[11px] px-3 py-1 rounded-full bg-white/10 text-gold-300 hover:bg-gold-500 hover:text-charcoal-950 transition"
+              >
+                Co-ord Sets
+              </Link>
+              <Link
+                href="/catalogue/category/tops"
+                className="text-[11px] px-3 py-1 rounded-full bg-white/10 text-gold-300 hover:bg-gold-500 hover:text-charcoal-950 transition"
+              >
+                Tops &amp; Crop Tops
+              </Link>
+              <Link
+                href="/catalogue/category/outerwear"
+                className="text-[11px] px-3 py-1 rounded-full bg-white/10 text-gold-300 hover:bg-gold-500 hover:text-charcoal-950 transition"
+              >
+                Blazers &amp; Outerwear
+              </Link>
+            </div>
             <div className="text-xs text-charcoal-400 font-mono pt-1">
               U- 22-23, Upper Floor, Kuberji World, Surat - Kadodara Rd, Saroli, Surat, Gujarat 395010
             </div>

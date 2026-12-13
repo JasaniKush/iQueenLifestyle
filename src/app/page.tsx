@@ -47,9 +47,10 @@ const HOMEPAGE_FAQS = [
 ];
 
 export default async function HomePage() {
-  const [publishedProducts, initialCollections] = await Promise.all([
+  const [publishedProducts, initialCollections, activeCategories] = await Promise.all([
     dataStore.getProducts({ status: 'published' }),
     dataStore.getCollections(),
+    dataStore.getCategories({ activeOnly: true, includeCounts: false }),
   ]);
   const featured = publishedProducts.filter((p) => p.is_featured);
   const featuredProducts = featured.length > 0 ? featured : publishedProducts.slice(0, 4);
@@ -287,6 +288,23 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
+
+          {activeCategories.length > 0 && (
+            <div className="pt-2 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-charcoal-600 mr-1">
+                Browse by Category:
+              </span>
+              {activeCategories.map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={`/catalogue/category/${cat.slug}`}
+                  className="text-xs px-3.5 py-1.5 rounded-full bg-white border border-charcoal-200 text-charcoal-800 hover:border-gold-500 hover:text-gold-700 transition font-medium"
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

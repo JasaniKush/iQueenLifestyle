@@ -31,10 +31,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const dynamicEntries: MetadataRoute.Sitemap = [];
 
   try {
-    const [collections, products] = await Promise.all([
+    const [categories, collections, products] = await Promise.all([
+      dataStore.getCategories({ activeOnly: true, includeCounts: false }),
       dataStore.getCollections(),
       dataStore.getProducts({ status: 'published' }),
     ]);
+
+    for (const cat of categories) {
+      if (cat.is_active && cat.slug) {
+        dynamicEntries.push({
+          url: `${baseUrl}/catalogue/category/${cat.slug}`,
+          lastModified: cat.updated_at ? new Date(cat.updated_at) : now,
+          changeFrequency: 'weekly',
+          priority: 0.85,
+        });
+      }
+    }
 
     for (const col of collections) {
       if (col.is_published !== false && col.slug) {

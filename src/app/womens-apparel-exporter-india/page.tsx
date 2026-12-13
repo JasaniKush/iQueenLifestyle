@@ -58,6 +58,17 @@ export default function WomensApparelExporterIndiaPage() {
             'Direct WhatsApp and email merchandising support (+91 96011 93420 / export@iqueenlifestyle.com)',
           ],
         },
+        {
+          heading: 'International Export Corridors (FOB / CIF Dispatch)',
+          body: [
+            'From our Surat, Gujarat manufacturing hub, iQueen Lifestyle supplies wholesale women’s Western wear to international boutiques, fashion retailers, and distributors across key global trade corridors.',
+          ],
+          bullets: [
+            'Middle East & GCC (UAE / Dubai, Saudi Arabia, Qatar, Kuwait, Oman): Resortwear, co-ord sets, and occasion dresses with consolidated air/sea dispatch',
+            'United Kingdom & Europe: Tailored blazers, satin midi dresses, and structured Western separates graded to international sizing standards',
+            'USA, Canada, Australia & Singapore: Combined 100-piece cart MOQ across mixed styles with full FOB/CIF commercial export documentation',
+          ],
+        },
       ]}
       faqs={[
         {

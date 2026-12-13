@@ -53,6 +53,18 @@ export default function FaqPage() {
       q: 'Can I order pre-production samples before committing to a 100-piece run?',
       a: 'Yes. Once an initial RFQ and commercial framework are established, our merchandising team can prepare and courier counter-samples and fit samples via international air express for physical inspection.',
     },
+    {
+      q: 'Where can boutiques buy wholesale women’s western wear directly from a manufacturer in India?',
+      a: 'Boutique owners, online fashion stores, and retail buyers can source directly from iQueen Lifestyle in Surat, Gujarat via our online wholesale catalogue, mixing dresses, co-ord sets, tops, shirts, jumpsuits, outerwear, and skirts & trousers to reach the 100-piece combined cart MOQ.',
+    },
+    {
+      q: 'Who supplies co-ord sets, western dresses, and tops in bulk from Surat for international export?',
+      a: 'iQueen Lifestyle manufactures and exports women’s co-ord sets, western dresses, tailored tops, shirts, jumpsuits, and outerwear directly from Surat, Gujarat to buyers in the UAE, UK, USA, Saudi Arabia, Australia, Canada, and Europe.',
+    },
+    {
+      q: 'What fabrics are available across iQueen Lifestyle’s wholesale women’s Western wear catalogue?',
+      a: 'Our Surat production lines work with Duchess Satin, Premium Viscose, Crinkle Georgette, Heavyweight Crepe, European Linen blends, Rib Cotton, and Poplin weaves—selected for drape, colourfastness, and export durability.',
+    },
   ];
 
   return (
