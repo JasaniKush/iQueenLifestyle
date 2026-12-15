@@ -590,7 +590,7 @@ export function ProductDetailClient({ initialProduct }: ProductDetailClientProps
       </div>
 
       {/* Sticky Mobile Bottom Quick-Add Bar */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-charcoal-200 p-3 shadow-2xl animate-in slide-in-from-bottom duration-200">
+      <div className="lg:hidden fixed bottom-[calc(58px+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-charcoal-200 p-3 shadow-lg animate-in slide-in-from-bottom duration-200">
         <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
           <div>
             <div className="text-[11px] font-bold text-charcoal-900">

@@ -4,19 +4,21 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginAs, user } = useAuth();
+  const { loginAs } = useAuth();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('password123');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleLogin = async (targetEmail: string) => {
+  const handleLogin = async (targetEmail: string, targetPassword: string) => {
     setLoading(true);
     setError(null);
-    const res = await loginAs(targetEmail);
+    const res = await loginAs(targetEmail, targetPassword);
     setLoading(false);
 
     if (res.success) {
@@ -40,7 +42,7 @@ export default function LoginPage() {
             Wholesale Buyer Sign In
           </h1>
           <p className="text-xs text-charcoal-500">
-            Access private wholesale lookbooks, technical specifications & RFQ carts.
+            Access private wholesale lookbooks, technical specifications &amp; RFQ carts.
           </p>
         </div>
 
@@ -53,7 +55,7 @@ export default function LoginPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            handleLogin(email);
+            handleLogin(email, password);
           }}
           className="space-y-4"
         >
@@ -64,10 +66,11 @@ export default function LoginPage() {
             <input
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="e.g. buyer@company.com"
-              className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-charcoal-300 rounded-lg focus:border-gold-500 focus:outline-none"
             />
           </div>
 
@@ -76,25 +79,41 @@ export default function LoginPage() {
               <label className="block text-xs font-semibold text-charcoal-800">
                 Password *
               </label>
-              <span className="text-[11px] text-gold-700 hover:underline cursor-pointer">
+              <Link
+                href="/forgot-password"
+                className="text-[11px] font-medium text-[#84652A] hover:text-[#C5A059] hover:underline transition"
+              >
                 Forgot password?
-              </span>
+              </Link>
             </div>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-charcoal-300 rounded focus:border-gold-500 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm border border-charcoal-300 rounded-lg focus:border-gold-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((p) => !p)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-charcoal-400 hover:text-charcoal-700"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-charcoal-900 hover:bg-gold-600 text-white font-semibold text-xs tracking-wider uppercase rounded transition flex items-center justify-center gap-2 shadow-sm"
+            className="w-full py-3 bg-[#111111] hover:bg-[#C5A059] hover:text-[#0A0A0A] disabled:opacity-60 text-white font-semibold text-xs tracking-wider uppercase rounded-lg transition flex items-center justify-center gap-2 shadow-sm"
           >
-            {loading ? 'Authenticating...' : 'Sign In to Buyer Portal'}
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{loading ? 'Authenticating...' : 'Sign In to Buyer Portal'}</span>
           </button>
         </form>
 

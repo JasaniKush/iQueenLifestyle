@@ -650,3 +650,62 @@ export function buildGeneralAdminEventEmail(input: {
     ].join('\n'),
   };
 }
+
+export function buildBuyerPasswordResetEmail(input: {
+  fullName: string;
+  resetUrl: string;
+  expiresMinutes: number;
+}): RenderedEmail {
+  const safeName = escapeHtml(input.fullName || 'Wholesale Partner');
+  const safeUrl = escapeHtml(input.resetUrl);
+  const { full } = formatIstDateParts();
+
+  const bodyHtml = `
+    <div style="background-color:#F7F7F7;border:1px solid #EAEAEA;border-radius:8px;padding:20px;margin-bottom:16px;">
+      <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#171717;">
+        Hello <strong>${safeName}</strong>,
+      </p>
+      <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#666666;">
+        We received a request to reset the password for your iQueen Lifestyle Wholesale Buyer account. Click the button below to choose a new password. This link expires in <strong>${input.expiresMinutes} minutes</strong>.
+      </p>
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto;">
+        <tr>
+          <td style="border-radius:6px;background-color:#171717;">
+            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#C5A059;text-decoration:none;">
+              Reset Account Password
+            </a>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:18px 0 0 0;font-size:11px;line-height:1.5;color:#666666;word-break:break-all;">
+        If the button does not open, copy and paste this URL into your browser:<br />
+        <a href="${safeUrl}" style="color:#84652A;">${safeUrl}</a>
+      </p>
+    </div>
+  `;
+
+  return {
+    subject: 'iQueen Lifestyle | Reset Your Wholesale Buyer Password',
+    html: wrapLayout({
+      eyebrow: 'Wholesale Buyer Portal',
+      heading: 'PASSWORD RECOVERY',
+      intro: `Requested on ${full}.`,
+      bodyHtml,
+      notice:
+        'If you did not request a password reset, you can safely ignore this email. Your existing password and account status remain unchanged.',
+      footerLabel: 'iQueen Lifestyle | Wholesale Buyer Security',
+    }),
+    text: [
+      'iQueen Lifestyle — Wholesale Buyer Password Recovery',
+      '',
+      `Hello ${input.fullName || 'Wholesale Partner'},`,
+      '',
+      `We received a request to reset your iQueen Lifestyle Wholesale Buyer password. Open the link below within ${input.expiresMinutes} minutes:`,
+      input.resetUrl,
+      '',
+      'If you did not request this reset, you can safely ignore this email.',
+      '',
+      'iQueen Lifestyle | Wholesale Buyer Security',
+    ].join('\n'),
+  };
+}

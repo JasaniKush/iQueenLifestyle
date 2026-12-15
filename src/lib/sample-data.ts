@@ -1,4 +1,4 @@
-import { Product, Collection, Category, Profile, Company, Enquiry, SiteSettings } from '@/types/database';
+import { Product, Collection, Category, HeroSlide, HeroSliderSettings, Profile, Company, Enquiry, SiteSettings } from '@/types/database';
 
 export const initialSiteSettings: SiteSettings = {
   id: 'site-settings-1',
@@ -11,6 +11,31 @@ export const initialSiteSettings: SiteSettings = {
   min_order_quantity_default: 100,
   supported_currencies: ['USD', 'EUR', 'GBP', 'INR'],
 };
+
+export const initialHeroSliderSettings: HeroSliderSettings = {
+  id: 'default',
+  autoplay_interval_seconds: 5,
+  updated_at: '2026-01-01T00:00:00Z',
+};
+
+export const initialHeroSlides: HeroSlide[] = [
+  {
+    id: '22222222-2222-4222-8222-222222222201',
+    image_url: '/hero-campaign.webp',
+    mobile_image_url: '/hero-campaign-mobile.webp',
+    heading: 'Tailored for the World. Fashion Beyond Borders.',
+    subtitle:
+      "Direct factory manufacturing of premium women's Western wear for global boutique chains, retail distributors, and private labels. Combined wholesale MOQ of 100 pieces across complete orders.",
+    cta_text: 'Explore Catalogue',
+    cta_url: '/catalogue',
+    secondary_cta_text: 'Wholesale Buyer Registration',
+    secondary_cta_url: '/register',
+    is_active: true,
+    display_order: 1,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+];
 
 export const initialCategories: Category[] = [
   {

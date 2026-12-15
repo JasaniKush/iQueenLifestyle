@@ -7,7 +7,7 @@ interface AuthContextType {
   user: Profile | null;
   company: Company | null;
   isLoading: boolean;
-  loginAs: (email: string) => Promise<{ success: boolean; error?: string }>;
+  loginAs: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   adminLogin: (mobile: string, password: string) => Promise<{ success: boolean; error?: string }>;
   adminChangePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -63,13 +63,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loginAs = async (email: string) => {
+  const loginAs = async (email: string, password?: string) => {
     try {
       setIsLoading(true);
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
       if (res.ok && data.profile) {

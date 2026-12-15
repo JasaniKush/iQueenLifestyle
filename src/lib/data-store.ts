@@ -2,6 +2,8 @@ import {
   Product,
   Collection,
   Category,
+  HeroSlide,
+  HeroSliderSettings,
   Profile,
   Company,
   Enquiry,
@@ -17,6 +19,8 @@ import {
   initialProducts,
   initialCollections,
   initialCategories,
+  initialHeroSlides,
+  initialHeroSliderSettings,
   initialCompanies,
   initialProfiles,
   initialEnquiries,
@@ -29,6 +33,8 @@ class HybridDataStore {
   private products: Product[] = [...initialProducts];
   private collections: Collection[] = [...initialCollections];
   private categories: Category[] = [...initialCategories];
+  private heroSlides: HeroSlide[] = [...initialHeroSlides];
+  private heroSliderSettings: HeroSliderSettings = { ...initialHeroSliderSettings };
   private companies: Company[] = [...initialCompanies];
   private profiles: Profile[] = [...initialProfiles];
   private enquiries: Enquiry[] = [...initialEnquiries];
@@ -1291,15 +1297,60 @@ class HybridDataStore {
     if (isSupabaseConfigured()) {
       try {
         const client = getServiceSupabase();
-        let query = client.from('profiles').select('*');
+        let query = client.from('profiles').select('*').order('created_at', { ascending: false });
         if (params?.role) query = query.eq('role', params.role);
-        if (params?.status) query = query.or(`status.eq.${params.status},buyer_status.eq.${params.status}`);
         const { data, error } = await query;
-        if (!error && data && data.length > 0) {
-          return data.map((p: any) => ({
-            ...p,
-            status: p.buyer_status || p.status,
-          }));
+
+        const profileMap = new Map<string, Profile>();
+        if (!error && Array.isArray(data)) {
+          for (const p of data as any[]) {
+            const resolvedStatus = (p.status || p.buyer_status || 'pending') as BuyerStatus;
+            profileMap.set(String(p.email || p.id).toLowerCase(), {
+              ...p,
+              status: resolvedStatus,
+            });
+          }
+        }
+
+        // Also merge buyer_applications in case a registration only landed in buyer_applications
+        if (!params?.role || params.role === 'buyer') {
+          const { data: apps, error: appErr } = await client
+            .from('buyer_applications')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (!appErr && Array.isArray(apps)) {
+            for (const app of apps as any[]) {
+              const emailKey = String(app.business_email || '').trim().toLowerCase();
+              if (!emailKey) continue;
+              const appStatus = (app.application_status || 'pending') as BuyerStatus;
+              if (!profileMap.has(emailKey)) {
+                profileMap.set(emailKey, {
+                  id: app.user_id || app.id,
+                  email: app.business_email,
+                  full_name: app.full_name || app.company_name || app.business_email,
+                  role: 'buyer',
+                  status: appStatus,
+                  company_id: app.id,
+                  phone: app.phone || '',
+                  created_at: app.created_at || new Date().toISOString(),
+                  updated_at: app.reviewed_at || app.created_at || new Date().toISOString(),
+                });
+              } else {
+                const existing = profileMap.get(emailKey)!;
+                if (!existing.company_id) {
+                  existing.company_id = app.id;
+                }
+              }
+            }
+          }
+        }
+
+        if (profileMap.size > 0) {
+          let combined = Array.from(profileMap.values());
+          if (params?.status) {
+            combined = combined.filter((p) => p.status === params.status);
+          }
+          return combined;
         }
       } catch (err) {
         console.warn('[DataStore] Supabase getProfiles fallback:', err);
@@ -1313,14 +1364,33 @@ class HybridDataStore {
   }
 
   async getProfileById(id: string): Promise<Profile | null> {
-    if (isSupabaseConfigured()) {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (isSupabaseConfigured() && uuidRegex.test(id)) {
       try {
         const client = getServiceSupabase();
-        const { data, error } = await client.from('profiles').select('*').eq('id', id).single();
+        const { data, error } = await client.from('profiles').select('*').eq('id', id).maybeSingle();
         if (!error && data) {
-          return { ...data, status: data.buyer_status || data.status };
+          return { ...data, status: data.status || data.buyer_status || 'pending' };
         }
-      } catch (err) {
+        const { data: app } = await client
+          .from('buyer_applications')
+          .select('*')
+          .or(`user_id.eq.${id},id.eq.${id}`)
+          .maybeSingle();
+        if (app) {
+          return {
+            id: app.user_id || app.id,
+            email: app.business_email,
+            full_name: app.full_name || app.company_name || app.business_email,
+            role: 'buyer',
+            status: (app.application_status || 'pending') as BuyerStatus,
+            company_id: app.id,
+            phone: app.phone || '',
+            created_at: app.created_at || new Date().toISOString(),
+            updated_at: app.reviewed_at || app.created_at || new Date().toISOString(),
+          };
+        }
+      } catch {
         // Fallback
       }
     }
@@ -1336,11 +1406,29 @@ class HybridDataStore {
           .from('profiles')
           .select('*')
           .ilike('email', email)
-          .single();
+          .maybeSingle();
         if (!error && data) {
-          return { ...data, status: data.buyer_status || data.status };
+          return { ...data, status: data.status || data.buyer_status || 'pending' };
         }
-      } catch (err) {
+        const { data: app } = await client
+          .from('buyer_applications')
+          .select('*')
+          .ilike('business_email', email)
+          .maybeSingle();
+        if (app) {
+          return {
+            id: app.user_id || app.id,
+            email: app.business_email,
+            full_name: app.full_name || app.company_name || app.business_email,
+            role: 'buyer',
+            status: (app.application_status || 'pending') as BuyerStatus,
+            company_id: app.id,
+            phone: app.phone || '',
+            created_at: app.created_at || new Date().toISOString(),
+            updated_at: app.reviewed_at || app.created_at || new Date().toISOString(),
+          };
+        }
+      } catch {
         // Fallback
       }
     }
@@ -1418,27 +1506,79 @@ class HybridDataStore {
     if (isSupabaseConfigured()) {
       try {
         const client = getServiceSupabase();
-        // 1. Insert into profiles table
-        const { data: insertedProfile } = await client
+        let actualProfileId = profileId;
+
+        // 1. Insert company record cleanly (ignore if companies table schema differs)
+        const { error: compErr } = await client.from('companies').insert({
+          id: companyId,
+          company_name: data.companyName,
+          business_type: data.businessType,
+          country: data.country,
+          business_email: data.email,
+          phone: data.phone,
+          website: data.website,
+          years_in_business: data.yearsInBusiness || 1,
+          expected_order_volume: data.expectedOrderVolume || 'Under 1,000 units',
+        });
+
+        // 2. Insert into profiles table (try rich columns first, then base schema, creating auth user if FK requires)
+        const baseProfileRow: Record<string, any> = {
+          id: actualProfileId,
+          email: data.email,
+          full_name: data.fullName,
+          role: 'buyer',
+          status: 'pending',
+          ...(compErr ? {} : { company_id: companyId }),
+          phone: data.phone,
+        };
+
+        let { data: insertedProfile, error: profErr } = await client
           .from('profiles')
           .insert({
-            id: profileId,
-            email: data.email,
-            full_name: data.fullName,
+            ...baseProfileRow,
             company_name: data.companyName,
             country: data.country,
-            phone: data.phone,
             business_type: data.businessType,
-            role: 'buyer',
             buyer_status: 'pending',
-            status: 'pending',
           })
           .select()
-          .single();
+          .maybeSingle();
 
-        const actualProfileId = insertedProfile?.id || profileId;
+        if (profErr && this.isMissingColumnError(profErr)) {
+          const retryBase = await client
+            .from('profiles')
+            .insert(baseProfileRow)
+            .select()
+            .maybeSingle();
+          insertedProfile = retryBase.data;
+          profErr = retryBase.error;
+        }
 
-        // 2. Insert into buyer_applications table
+        // If profiles.id references auth.users(id), create an auth user via Admin API and retry profile insert
+        if (profErr && String(profErr.code) === '23503') {
+          const { data: authCreated } = await client.auth.admin.createUser({
+            email: data.email,
+            email_confirm: true,
+            user_metadata: { full_name: data.fullName, role: 'buyer' },
+          });
+          if (authCreated?.user?.id) {
+            actualProfileId = authCreated.user.id;
+            newProfile.id = actualProfileId;
+            const retryWithAuth = await client
+              .from('profiles')
+              .insert({ ...baseProfileRow, id: actualProfileId })
+              .select()
+              .maybeSingle();
+            insertedProfile = retryWithAuth.data;
+          }
+        }
+
+        if (insertedProfile?.id) {
+          actualProfileId = insertedProfile.id;
+          newProfile.id = actualProfileId;
+        }
+
+        // 3. Insert into buyer_applications table
         await client.from('buyer_applications').insert({
           user_id: actualProfileId,
           company_name: data.companyName,
@@ -1469,46 +1609,88 @@ class HybridDataStore {
     status: BuyerStatus,
     adminNotes?: string
   ): Promise<Profile | null> {
+    const now = new Date().toISOString();
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isUuid = uuidRegex.test(profileId);
+
     if (isSupabaseConfigured()) {
       try {
         const client = getServiceSupabase();
-        await client
+        const existingProfile = await this.getProfileById(profileId);
+
+        // 1. Update profiles safely (retry without buyer_status if that column doesn't exist)
+        let profileQuery = client
           .from('profiles')
-          .update({
-            status,
-            buyer_status: status,
-            updated_at: new Date().toISOString(),
-          })
-          .or(`id.eq.${profileId},email.eq.${profileId}`);
+          .update({ status, buyer_status: status, updated_at: now });
+        profileQuery = isUuid
+          ? profileQuery.eq('id', profileId)
+          : profileQuery.ilike('email', profileId);
 
-        // Also update buyer_applications
-        await client
-          .from('buyer_applications')
-          .update({
-            application_status: status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending',
-            admin_notes: adminNotes,
-            reviewed_at: new Date().toISOString(),
-          })
-          .or(`user_id.eq.${profileId},id.eq.${profileId}`);
+        let { error: profUpdErr } = await profileQuery;
+        if (profUpdErr && this.isMissingColumnError(profUpdErr)) {
+          let retryQuery = client
+            .from('profiles')
+            .update({ status, updated_at: now });
+          retryQuery = isUuid
+            ? retryQuery.eq('id', profileId)
+            : retryQuery.ilike('email', profileId);
+          const retryRes = await retryQuery;
+          profUpdErr = retryRes.error;
+        }
 
-        const updatedProfile = await this.getProfileById(profileId);
+        // 2. Also update buyer_applications (preserve 'suspended' instead of resetting to 'pending')
+        const appUpdatePayload: Record<string, any> = {
+          application_status: status,
+          reviewed_at: now,
+        };
+        if (adminNotes !== undefined) {
+          appUpdatePayload.admin_notes = adminNotes;
+        }
+
+        if (isUuid) {
+          await client
+            .from('buyer_applications')
+            .update(appUpdatePayload)
+            .or(`user_id.eq.${profileId},id.eq.${profileId}`);
+        }
+        if (existingProfile?.email) {
+          await client
+            .from('buyer_applications')
+            .update(appUpdatePayload)
+            .ilike('business_email', existingProfile.email);
+        }
+
+        const updatedProfile =
+          (await this.getProfileById(profileId)) ||
+          (existingProfile?.email ? await this.getProfileByEmail(existingProfile.email) : null);
+
         if (updatedProfile) {
+          const idx = this.profiles.findIndex(
+            (p) =>
+              p.id === updatedProfile.id ||
+              p.email.toLowerCase() === updatedProfile.email.toLowerCase()
+          );
+          if (idx !== -1) {
+            this.profiles[idx] = { ...this.profiles[idx], status, updated_at: now };
+          }
           await this.logAdminActivity('admin-user-1', `BUYER_${status.toUpperCase()}`, profileId, {
             status,
             notes: adminNotes,
           });
-          return updatedProfile;
+          return { ...updatedProfile, status };
         }
       } catch (err) {
         console.warn('[DataStore] Supabase updateBuyerStatus fallback:', err);
       }
     }
 
-    const index = this.profiles.findIndex((p) => p.id === profileId);
+    const index = this.profiles.findIndex(
+      (p) => p.id === profileId || p.email.toLowerCase() === profileId.toLowerCase()
+    );
     if (index === -1) return null;
 
     this.profiles[index].status = status;
-    this.profiles[index].updated_at = new Date().toISOString();
+    this.profiles[index].updated_at = now;
 
     await this.logAdminActivity('admin-user-1', `BUYER_${status.toUpperCase()}`, profileId, {
       status,
@@ -1518,25 +1700,112 @@ class HybridDataStore {
     return { ...this.profiles[index] };
   }
 
+  async deleteBuyer(profileId: string): Promise<{ deleted: boolean; buyer?: Profile }> {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isUuid = uuidRegex.test(profileId);
+    const existing = await this.getProfileById(profileId);
+
+    let deletedAny = false;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+
+        if (isUuid) {
+          const { error: appIdErr } = await client
+            .from('buyer_applications')
+            .delete()
+            .or(`user_id.eq.${profileId},id.eq.${profileId}`);
+          if (!appIdErr) deletedAny = true;
+        }
+        if (existing?.email) {
+          const { error: appEmailErr } = await client
+            .from('buyer_applications')
+            .delete()
+            .ilike('business_email', existing.email);
+          if (!appEmailErr) deletedAny = true;
+        }
+
+        const profDelQuery = isUuid
+          ? client.from('profiles').delete().eq('id', profileId)
+          : client.from('profiles').delete().ilike('email', profileId);
+        const { error: profErr } = await profDelQuery;
+        if (!profErr) deletedAny = true;
+      } catch (err) {
+        console.warn('[DataStore] Supabase deleteBuyer fallback:', err);
+      }
+    }
+
+    const beforeLen = this.profiles.length;
+    this.profiles = this.profiles.filter(
+      (p) =>
+        p.id !== profileId &&
+        (!existing?.email || p.email.toLowerCase() !== existing.email.toLowerCase())
+    );
+    if (this.profiles.length < beforeLen) {
+      deletedAny = true;
+    }
+
+    if (deletedAny || existing) {
+      await this.logAdminActivity('admin-user-1', 'BUYER_DELETED', profileId, {
+        email: existing?.email,
+      });
+      return { deleted: true, buyer: existing || undefined };
+    }
+
+    return { deleted: false };
+  }
+
   async getCompanies(): Promise<Company[]> {
     if (isSupabaseConfigured()) {
       try {
         const client = getServiceSupabase();
-        const { data, error } = await client.from('buyer_applications').select('*');
-        if (!error && data && data.length > 0) {
-          return data.map((app: any) => ({
-            id: app.id,
-            company_name: app.company_name,
-            business_type: app.business_type,
-            country: app.country,
-            business_email: app.business_email,
-            phone: app.phone,
-            website: app.website,
-            years_in_business: app.years_in_business || 1,
-            expected_order_volume: app.expected_order_volume || 'Under 1,000 units',
-            created_at: app.created_at,
-          }));
+        const [{ data: apps }, { data: comps }] = await Promise.all([
+          client.from('buyer_applications').select('*'),
+          client.from('companies').select('*'),
+        ]);
+
+        const combined: Company[] = [];
+        const seenEmails = new Set<string>();
+
+        if (Array.isArray(comps)) {
+          for (const c of comps as any[]) {
+            combined.push({
+              id: c.id,
+              company_name: c.company_name,
+              business_type: c.business_type,
+              country: c.country,
+              business_email: c.business_email,
+              phone: c.phone,
+              website: c.website,
+              years_in_business: c.years_in_business || 1,
+              expected_order_volume: c.expected_order_volume || 'Under 1,000 units',
+              created_at: c.created_at,
+            });
+            if (c.business_email) seenEmails.add(String(c.business_email).toLowerCase());
+          }
         }
+
+        if (Array.isArray(apps)) {
+          for (const app of apps as any[]) {
+            const emailKey = String(app.business_email || '').toLowerCase();
+            if (emailKey && seenEmails.has(emailKey)) continue;
+            combined.push({
+              id: app.id,
+              company_name: app.company_name,
+              business_type: app.business_type,
+              country: app.country,
+              business_email: app.business_email,
+              phone: app.phone,
+              website: app.website,
+              years_in_business: app.years_in_business || 1,
+              expected_order_volume: app.expected_order_volume || 'Under 1,000 units',
+              created_at: app.created_at,
+            });
+          }
+        }
+
+        if (combined.length > 0) return combined;
       } catch (err) {
         console.warn('[DataStore] Supabase getCompanies fallback:', err);
       }
@@ -1545,7 +1814,8 @@ class HybridDataStore {
   }
 
   async getCompanyById(id: string): Promise<Company | null> {
-    const comp = this.companies.find((c) => c.id === id);
+    const companies = await this.getCompanies();
+    const comp = companies.find((c) => c.id === id);
     return comp ? { ...comp } : null;
   }
 
@@ -2067,6 +2337,443 @@ class HybridDataStore {
       details,
       created_at: new Date().toISOString(),
     });
+  }
+
+  // =================== HERO SLIDER ===================
+  private isValidHeroImageUrl(url?: string): boolean {
+    const trimmed = String(url || '').trim();
+    if (!trimmed) return false;
+    return (
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('http://') ||
+      (trimmed.startsWith('/') && trimmed.length > 1)
+    );
+  }
+
+  private isValidHeroCtaUrl(url?: string): boolean {
+    const trimmed = String(url || '').trim();
+    if (!trimmed) return true;
+    return (
+      trimmed.startsWith('/') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('http://')
+    );
+  }
+
+  private isMissingHeroTableError(err: any): boolean {
+    const code = String(err?.code || '');
+    const msg = String(err?.message || '').toLowerCase();
+    return (
+      code === '42P01' ||
+      code === 'PGRST205' ||
+      ((msg.includes('hero_slides') || msg.includes('hero_slider_settings')) &&
+        (msg.includes('does not exist') || msg.includes('schema cache')))
+    );
+  }
+
+  async getHeroSliderConfig(params?: { activeOnly?: boolean }): Promise<{
+    slides: HeroSlide[];
+    settings: HeroSliderSettings;
+  }> {
+    let slides: HeroSlide[] = [];
+    let settings: HeroSliderSettings = { ...this.heroSliderSettings };
+    let loadedSlidesFromDb = false;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const [{ data: slidesData, error: slidesErr }, { data: settingsData, error: settingsErr }] =
+          await Promise.all([
+            client
+              .from('hero_slides')
+              .select('*')
+              .order('display_order', { ascending: true })
+              .order('created_at', { ascending: true }),
+            client.from('hero_slider_settings').select('*').eq('id', 'default').maybeSingle(),
+          ]);
+
+        if (!slidesErr && Array.isArray(slidesData)) {
+          slides = slidesData.map((s: any) => ({
+            id: s.id,
+            image_url: s.image_url,
+            mobile_image_url: s.mobile_image_url || '',
+            heading: s.heading || '',
+            subtitle: s.subtitle || '',
+            cta_text: s.cta_text || '',
+            cta_url: s.cta_url || '',
+            secondary_cta_text: s.secondary_cta_text || '',
+            secondary_cta_url: s.secondary_cta_url || '',
+            is_active: s.is_active !== false,
+            display_order: typeof s.display_order === 'number' ? s.display_order : 1,
+            created_at: s.created_at || new Date().toISOString(),
+            updated_at: s.updated_at || s.created_at || new Date().toISOString(),
+          }));
+          loadedSlidesFromDb = true;
+          if (slides.length > 0) {
+            this.heroSlides = [...slides];
+          }
+        } else if (slidesErr && !this.isMissingHeroTableError(slidesErr)) {
+          console.warn('[DataStore] Supabase getHeroSliderConfig slides error:', slidesErr);
+        }
+
+        if (!settingsErr && settingsData) {
+          settings = {
+            id: settingsData.id,
+            autoplay_interval_seconds:
+              typeof settingsData.autoplay_interval_seconds === 'number'
+                ? settingsData.autoplay_interval_seconds
+                : 5,
+            updated_at: settingsData.updated_at || new Date().toISOString(),
+          };
+          this.heroSliderSettings = { ...settings };
+        }
+      } catch (err) {
+        console.warn('[DataStore] Supabase getHeroSliderConfig fallback:', err);
+      }
+    }
+
+    if (!loadedSlidesFromDb || slides.length === 0) {
+      slides = [...this.heroSlides];
+    }
+
+    slides.sort((a, b) => {
+      if (a.display_order !== b.display_order) return a.display_order - b.display_order;
+      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    });
+
+    if (params?.activeOnly) {
+      const active = slides.filter((s) => s.is_active && this.isValidHeroImageUrl(s.image_url));
+      return {
+        slides: active.length > 0 ? active : [...initialHeroSlides],
+        settings,
+      };
+    }
+
+    return { slides, settings };
+  }
+
+  async createHeroSlide(input: {
+    image_url: string;
+    mobile_image_url?: string;
+    heading?: string;
+    subtitle?: string;
+    cta_text?: string;
+    cta_url?: string;
+    secondary_cta_text?: string;
+    secondary_cta_url?: string;
+    is_active?: boolean;
+    display_order?: number;
+  }): Promise<HeroSlide> {
+    const imageUrl = String(input.image_url || '').trim();
+    if (!this.isValidHeroImageUrl(imageUrl)) {
+      throw new Error('A valid hero image URL or uploaded image is required.');
+    }
+    const mobileImageUrl = String(input.mobile_image_url || '').trim();
+    if (mobileImageUrl && !this.isValidHeroImageUrl(mobileImageUrl)) {
+      throw new Error('Mobile hero image URL is invalid.');
+    }
+    const ctaUrl = String(input.cta_url || '').trim();
+    const secondaryCtaUrl = String(input.secondary_cta_url || '').trim();
+    if (!this.isValidHeroCtaUrl(ctaUrl) || !this.isValidHeroCtaUrl(secondaryCtaUrl)) {
+      throw new Error('CTA destination must be a valid website route (e.g. /catalogue) or https:// URL.');
+    }
+
+    const { slides } = await this.getHeroSliderConfig({ activeOnly: false });
+    const maxOrder = slides.reduce((max, s) => (s.display_order > max ? s.display_order : max), 0);
+    const displayOrder =
+      typeof input.display_order === 'number' && !Number.isNaN(input.display_order)
+        ? Math.max(1, Math.floor(input.display_order))
+        : maxOrder + 1;
+
+    const now = new Date().toISOString();
+    const id =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : 'slide-' + Math.random().toString(36).substring(2, 10);
+
+    const newSlide: HeroSlide = {
+      id,
+      image_url: imageUrl,
+      mobile_image_url: mobileImageUrl,
+      heading: String(input.heading || '').trim(),
+      subtitle: String(input.subtitle || '').trim(),
+      cta_text: String(input.cta_text || '').trim(),
+      cta_url: ctaUrl,
+      secondary_cta_text: String(input.secondary_cta_text || '').trim(),
+      secondary_cta_url: secondaryCtaUrl,
+      is_active: input.is_active !== false,
+      display_order: displayOrder,
+      created_at: now,
+      updated_at: now,
+    };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data: inserted, error } = await client
+          .from('hero_slides')
+          .insert({
+            id: newSlide.id,
+            image_url: newSlide.image_url,
+            mobile_image_url: newSlide.mobile_image_url,
+            heading: newSlide.heading,
+            subtitle: newSlide.subtitle,
+            cta_text: newSlide.cta_text,
+            cta_url: newSlide.cta_url,
+            secondary_cta_text: newSlide.secondary_cta_text,
+            secondary_cta_url: newSlide.secondary_cta_url,
+            is_active: newSlide.is_active,
+            display_order: newSlide.display_order,
+            created_at: now,
+            updated_at: now,
+          })
+          .select()
+          .single();
+
+        if (!error && inserted) {
+          const mapped = inserted as HeroSlide;
+          this.heroSlides.push(mapped);
+          return mapped;
+        }
+        if (error && !this.isMissingHeroTableError(error)) {
+          throw new Error(error.message || 'Failed to save hero slide.');
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingHeroTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    this.heroSlides.push(newSlide);
+    return newSlide;
+  }
+
+  async updateHeroSlide(
+    id: string,
+    updates: Partial<Omit<HeroSlide, 'id' | 'created_at' | 'updated_at'>>
+  ): Promise<HeroSlide | null> {
+    const { slides } = await this.getHeroSliderConfig({ activeOnly: false });
+    const existing = slides.find((s) => s.id === id);
+    if (!existing) return null;
+
+    const nextImageUrl =
+      updates.image_url !== undefined ? String(updates.image_url).trim() : existing.image_url;
+    if (!this.isValidHeroImageUrl(nextImageUrl)) {
+      throw new Error('A valid hero image URL or uploaded image is required.');
+    }
+
+    const nextMobileUrl =
+      updates.mobile_image_url !== undefined
+        ? String(updates.mobile_image_url).trim()
+        : existing.mobile_image_url || '';
+    if (nextMobileUrl && !this.isValidHeroImageUrl(nextMobileUrl)) {
+      throw new Error('Mobile hero image URL is invalid.');
+    }
+
+    const nextCtaUrl =
+      updates.cta_url !== undefined ? String(updates.cta_url).trim() : existing.cta_url;
+    const nextSecUrl =
+      updates.secondary_cta_url !== undefined
+        ? String(updates.secondary_cta_url).trim()
+        : existing.secondary_cta_url || '';
+    if (!this.isValidHeroCtaUrl(nextCtaUrl) || !this.isValidHeroCtaUrl(nextSecUrl)) {
+      throw new Error('CTA destination must be a valid website route (e.g. /catalogue) or https:// URL.');
+    }
+
+    const nextIsActive =
+      updates.is_active !== undefined ? Boolean(updates.is_active) : existing.is_active;
+
+    // STRICT VALIDATION: At least ONE valid active hero image must always exist
+    if (!nextIsActive) {
+      const otherActiveValid = slides.filter(
+        (s) => s.id !== id && s.is_active && this.isValidHeroImageUrl(s.image_url)
+      );
+      if (otherActiveValid.length === 0) {
+        throw new Error(
+          'At least one active hero slide with a valid image must remain enabled. Add or activate another slide before disabling this one.'
+        );
+      }
+    }
+
+    const now = new Date().toISOString();
+    const updatedSlide: HeroSlide = {
+      ...existing,
+      image_url: nextImageUrl,
+      mobile_image_url: nextMobileUrl,
+      heading: updates.heading !== undefined ? String(updates.heading).trim() : existing.heading,
+      subtitle: updates.subtitle !== undefined ? String(updates.subtitle).trim() : existing.subtitle,
+      cta_text: updates.cta_text !== undefined ? String(updates.cta_text).trim() : existing.cta_text,
+      cta_url: nextCtaUrl,
+      secondary_cta_text:
+        updates.secondary_cta_text !== undefined
+          ? String(updates.secondary_cta_text).trim()
+          : existing.secondary_cta_text || '',
+      secondary_cta_url: nextSecUrl,
+      is_active: nextIsActive,
+      display_order:
+        updates.display_order !== undefined && !Number.isNaN(Number(updates.display_order))
+          ? Math.max(1, Math.floor(Number(updates.display_order)))
+          : existing.display_order,
+      updated_at: now,
+    };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { data, error } = await client
+          .from('hero_slides')
+          .update({
+            image_url: updatedSlide.image_url,
+            mobile_image_url: updatedSlide.mobile_image_url,
+            heading: updatedSlide.heading,
+            subtitle: updatedSlide.subtitle,
+            cta_text: updatedSlide.cta_text,
+            cta_url: updatedSlide.cta_url,
+            secondary_cta_text: updatedSlide.secondary_cta_text,
+            secondary_cta_url: updatedSlide.secondary_cta_url,
+            is_active: updatedSlide.is_active,
+            display_order: updatedSlide.display_order,
+            updated_at: now,
+          })
+          .eq('id', id)
+          .select()
+          .maybeSingle();
+
+        if (error && !this.isMissingHeroTableError(error)) {
+          throw new Error(error.message || 'Failed to update hero slide.');
+        }
+        if (!error && data) {
+          const idx = this.heroSlides.findIndex((s) => s.id === id);
+          if (idx !== -1) this.heroSlides[idx] = data as HeroSlide;
+          else this.heroSlides.push(data as HeroSlide);
+          return data as HeroSlide;
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingHeroTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    const memIdx = this.heroSlides.findIndex((s) => s.id === id);
+    if (memIdx !== -1) this.heroSlides[memIdx] = updatedSlide;
+    else this.heroSlides.push(updatedSlide);
+    return updatedSlide;
+  }
+
+  async deleteHeroSlide(id: string): Promise<{ deletedSlide: HeroSlide }> {
+    const { slides } = await this.getHeroSliderConfig({ activeOnly: false });
+    const target = slides.find((s) => s.id === id);
+    if (!target) {
+      throw new Error('Hero slide not found.');
+    }
+
+    // STRICT VALIDATION: Never leave zero active valid hero images
+    const remainingActiveValid = slides.filter(
+      (s) => s.id !== id && s.is_active && this.isValidHeroImageUrl(s.image_url)
+    );
+    if (remainingActiveValid.length === 0) {
+      throw new Error(
+        'Cannot delete the final active hero image. At least one active hero slide must always remain on the homepage.'
+      );
+    }
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { error } = await client.from('hero_slides').delete().eq('id', id);
+        if (error && !this.isMissingHeroTableError(error)) {
+          throw new Error(error.message || 'Failed to delete hero slide.');
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingHeroTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    this.heroSlides = this.heroSlides.filter((s) => s.id !== id);
+    return { deletedSlide: target };
+  }
+
+  async reorderHeroSlides(orderedIds: string[]): Promise<HeroSlide[]> {
+    const { slides } = await this.getHeroSliderConfig({ activeOnly: false });
+    const byId = new Map(slides.map((s) => [s.id, s]));
+    const now = new Date().toISOString();
+    const updated: HeroSlide[] = [];
+
+    let order = 1;
+    for (const id of orderedIds) {
+      const slide = byId.get(id);
+      if (slide) {
+        updated.push({ ...slide, display_order: order++, updated_at: now });
+        byId.delete(id);
+      }
+    }
+    for (const leftover of Array.from(byId.values())) {
+      updated.push({ ...leftover, display_order: order++, updated_at: now });
+    }
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        for (const s of updated) {
+          const { error } = await client
+            .from('hero_slides')
+            .update({ display_order: s.display_order, updated_at: now })
+            .eq('id', s.id);
+          if (error && !this.isMissingHeroTableError(error)) {
+            throw new Error(error.message || 'Failed to reorder hero slides.');
+          }
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingHeroTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    this.heroSlides = updated;
+    return updated;
+  }
+
+  async updateHeroSliderSettings(autoplayIntervalSeconds: number): Promise<HeroSliderSettings> {
+    const num = Number(autoplayIntervalSeconds);
+    if (Number.isNaN(num) || num < 2 || num > 30) {
+      throw new Error('Autoplay interval must be between 2 and 30 seconds.');
+    }
+
+    const seconds = Math.round(num);
+    const now = new Date().toISOString();
+    const nextSettings: HeroSliderSettings = {
+      id: 'default',
+      autoplay_interval_seconds: seconds,
+      updated_at: now,
+    };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const client = getServiceSupabase();
+        const { error } = await client
+          .from('hero_slider_settings')
+          .upsert({
+            id: 'default',
+            autoplay_interval_seconds: seconds,
+            updated_at: now,
+          });
+        if (error && !this.isMissingHeroTableError(error)) {
+          throw new Error(error.message || 'Failed to update hero slider settings.');
+        }
+      } catch (err: any) {
+        if (err?.message && !this.isMissingHeroTableError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    this.heroSliderSettings = nextSettings;
+    return nextSettings;
   }
 }
 

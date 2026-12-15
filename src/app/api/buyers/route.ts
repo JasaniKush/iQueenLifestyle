@@ -24,7 +24,14 @@ export async function GET(request: Request) {
 
     const buyersWithCompany = buyers.map((b) => ({
       ...b,
-      company: companies.find((c) => c.id === b.company_id),
+      company:
+        companies.find((c) => c.id === b.company_id) ||
+        companies.find(
+          (c) =>
+            c.business_email &&
+            b.email &&
+            c.business_email.toLowerCase() === b.email.toLowerCase()
+        ),
     }));
 
     return NextResponse.json({ buyers: buyersWithCompany });
@@ -90,6 +97,50 @@ export async function PUT(request: Request) {
     });
 
     return NextResponse.json({ buyer: updated, success: true });
+  } catch (error) {
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const auth = await verifyRequest(request);
+    if (!auth.isAdmin) {
+      return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const { searchParams } = new URL(request.url);
+    const profileId =
+      (body && typeof body.profileId === 'string' && body.profileId.trim()) ||
+      searchParams.get('profileId') ||
+      '';
+
+    if (!profileId) {
+      return NextResponse.json({ error: 'profileId is required.' }, { status: 400 });
+    }
+
+    const result = await dataStore.deleteBuyer(profileId);
+    if (!result.deleted) {
+      return NextResponse.json({ error: 'Buyer application not found.' }, { status: 404 });
+    }
+
+    await recordAdminAuditEvent({
+      admin: auth.user!,
+      sessionId: auth.sessionId,
+      activityType: 'BUYER_DELETED',
+      description: `Deleted buyer application "${result.buyer?.full_name || profileId}" (${result.buyer?.email || profileId}).`,
+      entityType: 'buyer',
+      entityId: profileId,
+      entityName: result.buyer?.full_name || profileId,
+      oldValues: result.buyer
+        ? { email: result.buyer.email, status: result.buyer.status }
+        : undefined,
+      ipAddress: extractSafeIp(request),
+      status: 'success',
+    });
+
+    return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }

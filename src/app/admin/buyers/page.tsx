@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { AdminNav } from '@/components/layout/AdminNav';
+import { useAuth } from '@/lib/auth-context';
 import { Profile, Company, BuyerStatus } from '@/types/database';
 import {
   Users,
@@ -15,9 +16,11 @@ import {
   Calendar,
   ExternalLink,
   Search,
+  Trash2,
 } from 'lucide-react';
 
 export default function AdminBuyersPage() {
+  const { user } = useAuth();
   const [buyers, setBuyers] = useState<(Profile & { company?: Company })[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -33,7 +36,12 @@ export default function AdminBuyersPage() {
     try {
       setLoading(true);
       const url = statusFilter === 'all' ? '/api/buyers' : `/api/buyers?status=${statusFilter}`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        cache: 'no-store',
+        headers: {
+          'x-user-email': user?.email || 'admin@iqueenlifestyle.com',
+        },
+      });
       if (res.ok) {
         const data = await res.json();
         setBuyers(data.buyers || []);
@@ -50,7 +58,10 @@ export default function AdminBuyersPage() {
       setUpdating(true);
       const res = await fetch('/api/buyers', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-email': user?.email || 'admin@iqueenlifestyle.com',
+        },
         body: JSON.stringify({
           profileId,
           status: newStatus,
@@ -58,14 +69,63 @@ export default function AdminBuyersPage() {
         }),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         alert(`Buyer status updated to ${newStatus.toUpperCase()}`);
         setSelectedBuyer(null);
         setAdminNotes('');
         fetchBuyers();
+      } else {
+        alert(data.error || 'Failed to update buyer status.');
       }
     } catch (err: any) {
       alert(err.message);
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const formatDateDMY = (dateStr?: string) => {
+    if (!dateStr) return '—';
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  };
+
+  const handleDeleteBuyer = async (buyer: Profile & { company?: Company }) => {
+    if (
+      !confirm(
+        `Delete buyer application for "${buyer.full_name}" (${buyer.email})? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setUpdating(true);
+      const res = await fetch('/api/buyers', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-email': user?.email || 'admin@iqueenlifestyle.com',
+        },
+        body: JSON.stringify({ profileId: buyer.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        alert('Buyer application deleted.');
+        setSelectedBuyer(null);
+        setAdminNotes('');
+        fetchBuyers();
+      } else {
+        alert(data.error || 'Failed to delete buyer application.');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete buyer application.');
     } finally {
       setUpdating(false);
     }
@@ -168,7 +228,7 @@ export default function AdminBuyersPage() {
                       </td>
 
                       <td className="px-4 py-3.5 text-charcoal-600">
-                        {new Date(b.created_at).toLocaleDateString()}
+                        {formatDateDMY(b.created_at)}
                       </td>
 
                       <td className="px-4 py-3.5">
@@ -284,6 +344,16 @@ export default function AdminBuyersPage() {
                     className="py-2.5 px-4 bg-charcoal-700 hover:bg-charcoal-800 text-white font-bold text-xs uppercase tracking-wider rounded transition"
                   >
                     Suspend
+                  </button>
+
+                  <button
+                    onClick={() => handleDeleteBuyer(selectedBuyer)}
+                    disabled={updating}
+                    className="py-2.5 px-3.5 border border-red-300 text-red-700 hover:bg-red-50 font-bold text-xs uppercase tracking-wider rounded transition inline-flex items-center justify-center gap-1"
+                    title="Delete Application"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
                   </button>
                 </div>
               </div>

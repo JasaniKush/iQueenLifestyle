@@ -8,6 +8,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { GlobalRfqDrawer } from '@/components/rfq/GlobalRfqDrawer';
 import { FloatingWhatsAppButton } from '@/components/layout/FloatingWhatsAppButton';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { buildOrganizationSchema, buildWebSiteSchema } from '@/lib/seo';
 
@@ -134,6 +135,7 @@ export default function RootLayout({
             <Footer />
             <GlobalRfqDrawer />
             <FloatingWhatsAppButton />
+            <MobileBottomNav />
           </RfqProvider>
         </AuthProvider>
       </body>

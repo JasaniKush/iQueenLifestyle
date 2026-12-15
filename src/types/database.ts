@@ -292,3 +292,25 @@ export interface SiteSettings {
   min_order_quantity_default: number;
   supported_currencies: string[];
 }
+
+export interface HeroSlide {
+  id: string;
+  image_url: string;
+  mobile_image_url?: string;
+  heading: string;
+  subtitle: string;
+  cta_text: string;
+  cta_url: string;
+  secondary_cta_text?: string;
+  secondary_cta_url?: string;
+  is_active: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HeroSliderSettings {
+  id: string;
+  autoplay_interval_seconds: number;
+  updated_at: string;
+}

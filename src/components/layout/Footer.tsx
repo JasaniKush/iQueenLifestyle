@@ -5,7 +5,7 @@ import { Mail, Phone, MapPin, Globe, Award, ShieldCheck, Truck, ArrowRight, Inst
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-charcoal-950 text-white border-t border-charcoal-800">
+    <footer className="bg-charcoal-950 text-white border-t border-charcoal-800 pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
       {/* Brand & Value Props Bar */}
       <div className="border-b border-charcoal-800/80 bg-charcoal-900/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

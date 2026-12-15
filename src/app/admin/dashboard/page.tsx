@@ -105,6 +105,14 @@ export default function AdminDashboardPage() {
               <FileDown className="w-3.5 h-3.5 text-gold-600" />
               <span>Generate PDF Lookbook</span>
             </Link>
+
+            <Link
+              href="/admin/hero-slider"
+              className="px-4 py-2 bg-white text-charcoal-800 border border-charcoal-300 hover:border-gold-400 font-semibold text-xs uppercase tracking-wider rounded transition flex items-center gap-1.5"
+            >
+              <span>Hero Slider</span>
+              <ArrowRight className="w-3.5 h-3.5 text-gold-600" />
+            </Link>
           </div>
         </div>
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useRfq } from '@/lib/rfq-context';
-import { CheckCircle, ShieldCheck, Clock, ArrowRight, Lock, Globe, ShoppingBag, Sparkles } from 'lucide-react';
+import { CheckCircle, ShieldCheck, Clock, ArrowRight, Lock, Globe, ShoppingBag, Sparkles, Eye, EyeOff } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,16 +22,29 @@ export default function RegisterPage() {
     website: '',
     yearsInBusiness: '3',
     expectedOrderVolume: '1,000 - 5,000 units',
+    password: '',
+    confirmPassword: '',
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match. Please re-enter.');
+      return;
+    }
+    if (formData.password.length < 8 || !/[A-Za-z]/.test(formData.password) || !/[0-9]/.test(formData.password)) {
+      setError('Password must be at least 8 characters and include both letters and numbers.');
+      return;
+    }
+
+    setLoading(true);
 
     try {
       const res = await fetch('/api/auth/register', {
@@ -43,7 +56,7 @@ export default function RegisterPage() {
       const data = await res.json();
       if (res.ok) {
         setRegisteredEmail(formData.email);
-        await loginAs(formData.email);
+        await loginAs(formData.email, formData.password);
       } else {
         setError(data.error || 'Failed to submit registration');
       }
@@ -278,6 +291,50 @@ export default function RegisterPage() {
                     <option value="5,000 - 15,000 units">5,000 &ndash; 15,000 units</option>
                     <option value="15,000+ units">15,000+ units</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal-800 mb-1">
+                    Create Password *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={formData.password}
+                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      placeholder="Min 8 chars, letters & numbers"
+                      className="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm border border-charcoal-300 rounded-lg focus:border-gold-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((p) => !p)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-charcoal-400 hover:text-charcoal-700"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal-800 mb-1">
+                    Confirm Password *
+                  </label>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={formData.confirmPassword}
+                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    placeholder="Re-enter password"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-charcoal-300 rounded-lg focus:border-gold-500 focus:outline-none"
+                  />
                 </div>
               </div>
 

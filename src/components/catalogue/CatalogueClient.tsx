@@ -433,7 +433,7 @@ export function CatalogueClient({
 
       {/* Sticky Mobile / Desktop Live Cart MOQ Bar */}
       {items.length > 0 && (
-        <div className="fixed bottom-3 inset-x-3 sm:inset-x-auto sm:right-6 sm:bottom-6 z-40 animate-in fade-in slide-in-from-bottom-4">
+        <div className="fixed bottom-[72px] inset-x-3 sm:inset-x-auto sm:right-6 lg:bottom-6 z-40 animate-in fade-in slide-in-from-bottom-4">
           <button
             type="button"
             onClick={() => openCart()}

@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 import { dataStore } from '@/lib/data-store';
 import { rateLimit } from '@/lib/rate-limit';
 import { safeError } from '@/lib/server-auth';
+import {
+  hashBuyerPassword,
+  setStoredBuyerPasswordHash,
+  validateBuyerPasswordStrength,
+} from '@/lib/buyer-auth';
 
 function sanitize(input: unknown, maxLen = 300): string {
   if (typeof input !== 'string') return '';
@@ -34,12 +39,25 @@ export async function POST(request: Request) {
       website,
       yearsInBusiness,
       expectedOrderVolume,
+      password,
     } = body;
 
     // Strict validation
     if (!fullName || !email || !phone || !companyName || !businessType || !country) {
       return NextResponse.json(
         { error: 'Please fill in all required company and buyer profile fields.' },
+        { status: 400 }
+      );
+    }
+
+    if (typeof password === 'string' && password.length > 0) {
+      const strength = validateBuyerPasswordStrength(password);
+      if (!strength.valid) {
+        return NextResponse.json({ error: strength.error }, { status: 400 });
+      }
+    } else {
+      return NextResponse.json(
+        { error: 'Please create a password (minimum 8 characters with letters and numbers).' },
         { status: 400 }
       );
     }
@@ -71,6 +89,8 @@ export async function POST(request: Request) {
       yearsInBusiness: yearsInBusiness ? Math.min(Math.max(1, parseInt(String(yearsInBusiness)) || 1), 100) : 1,
       expectedOrderVolume: expectedOrderVolume ? sanitize(expectedOrderVolume, 100) : undefined,
     });
+
+    await setStoredBuyerPasswordHash(cleanEmail, hashBuyerPassword(password));
 
     return NextResponse.json({
       success: true,

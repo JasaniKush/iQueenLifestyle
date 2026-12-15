@@ -3,6 +3,7 @@ import { dataStore } from '@/lib/data-store';
 import { createSession, buildSessionCookie, safeError } from '@/lib/server-auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { findAdminByIdentifier, authenticateAdmin } from '@/lib/admin-auth';
+import { getStoredBuyerPasswordHash, verifyBuyerPassword } from '@/lib/buyer-auth';
 
 export async function POST(request: Request) {
   // Rate limit: 5 login attempts per IP per minute
@@ -54,6 +55,32 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'Administrator accounts must sign in with their authorized credentials at /admin/login.' },
         { status: 403 }
+      );
+    }
+
+    // Verify buyer password when a password hash is configured
+    if (!password) {
+      return NextResponse.json(
+        { error: 'Please enter your password to sign in.' },
+        { status: 400 }
+      );
+    }
+
+    const storedHash = await getStoredBuyerPasswordHash(profile.email);
+    if (!storedHash) {
+      return NextResponse.json(
+        {
+          error:
+            'No password is set for this buyer account yet. Please click "Forgot password?" below to set your password.',
+        },
+        { status: 401 }
+      );
+    }
+
+    if (!verifyBuyerPassword(password, storedHash)) {
+      return NextResponse.json(
+        { error: 'Invalid email or password. Please try again or use "Forgot password?".' },
+        { status: 401 }
       );
     }
 

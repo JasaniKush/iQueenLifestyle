@@ -20,11 +20,11 @@ export const FloatingWhatsAppButton: React.FC = () => {
   const isCatalogueListWithStickyCart = pathname === '/catalogue' && items.length > 0;
   const isProductDetailPage = Boolean(pathname && pathname.startsWith('/catalogue/'));
 
-  let positionClasses = 'bottom-6 right-6';
+  let positionClasses = 'bottom-[76px] right-4 lg:bottom-6 lg:right-6';
   if (isCatalogueListWithStickyCart) {
-    positionClasses = 'bottom-[78px] right-4 sm:bottom-[88px] sm:right-6';
+    positionClasses = 'bottom-[138px] right-4 lg:bottom-[88px] lg:right-6';
   } else if (isProductDetailPage) {
-    positionClasses = 'bottom-[84px] right-4 lg:bottom-6 lg:right-6';
+    positionClasses = 'bottom-[142px] right-4 lg:bottom-6 lg:right-6';
   }
 
   const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(PREFILLED_MESSAGE)}`;
