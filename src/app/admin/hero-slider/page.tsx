@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AdminNav } from '@/components/layout/AdminNav';
 import { useAuth } from '@/lib/auth-context';
 import { HeroSlide } from '@/types/database';
@@ -31,6 +32,7 @@ const VALID_ROUTE_PRESETS = [
 ];
 
 export default function AdminHeroSliderPage() {
+  const router = useRouter();
   const { user, isAdmin, isLoading: authLoading } = useAuth();
 
   const [slides, setSlides] = useState<HeroSlide[]>([]);
@@ -114,6 +116,7 @@ export default function AdminHeroSliderPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to save interval.');
+      router.refresh();
       showToast(`Autoplay transition interval updated to ${data.settings?.autoplay_interval_seconds || intervalSeconds} seconds.`);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to save interval.');
@@ -238,6 +241,7 @@ export default function AdminHeroSliderPage() {
       setShowModal(false);
       setEditingSlide(null);
       await fetchConfig();
+      router.refresh();
       showToast(editingSlide ? 'Hero slide updated.' : 'New hero slide added.');
     } catch (err: any) {
       setModalError(err.message || 'Failed to save slide.');
@@ -264,6 +268,7 @@ export default function AdminHeroSliderPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to update slide status.');
       await fetchConfig();
+      router.refresh();
       showToast(`Slide is now ${!slide.is_active ? 'Active' : 'Disabled'}.`);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to update slide status.');
@@ -289,6 +294,7 @@ export default function AdminHeroSliderPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to reorder slides.');
       await fetchConfig();
+      router.refresh();
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to reorder slides.');
     } finally {
@@ -309,6 +315,7 @@ export default function AdminHeroSliderPage() {
       if (!res.ok) throw new Error(data.error || 'Failed to delete slide.');
       setDeleteTarget(null);
       await fetchConfig();
+      router.refresh();
       showToast('Hero slide deleted.');
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to delete slide.');

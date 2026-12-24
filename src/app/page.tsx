@@ -1,4 +1,5 @@
 import React from 'react';
+import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import Image from 'next/image';
 import { dataStore } from '@/lib/data-store';
@@ -45,6 +46,7 @@ const HOMEPAGE_FAQS = [
 ];
 
 export default async function HomePage() {
+  noStore();
   const [publishedProducts, allCollections, activeCategories, heroConfig] = await Promise.all([
     dataStore.getProducts({ status: 'published' }),
     dataStore.getCollections(),
