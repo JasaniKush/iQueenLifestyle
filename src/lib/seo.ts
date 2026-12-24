@@ -155,7 +155,8 @@ export function buildWebSiteSchema() {
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
     name: VERIFIED_BUSINESS.name,
-    url: SITE_URL,
+    alternateName: 'iQueen',
+    url: `${SITE_URL}/`,
     publisher: {
       '@id': `${SITE_URL}/#organization`,
     },

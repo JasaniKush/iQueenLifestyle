@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const metadata = buildMetadata({
-  title: "About iQueen Lifestyle — Women's Western Wear Manufacturer in India",
+  title: "About Us — Women's Western Wear Manufacturer in India",
   description:
     "Discover iQueen Lifestyle, a Surat-based manufacturer, bulk wholesale supplier, and international exporter of contemporary women's Western wear.",
   path: '/about',

@@ -34,6 +34,7 @@ const gaMeasurementId = rawGaId && /^[A-Z0-9-]+$/i.test(rawGaId) ? rawGaId : und
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://iqueenlifestyle.com'),
+  applicationName: 'iQueen Lifestyle',
   title: {
     default: "iQueen Lifestyle | Women's Western Wear Manufacturer & Exporter",
     template: '%s | iQueen Lifestyle',
@@ -65,11 +66,11 @@ export const metadata: Metadata = {
     : {}),
   icons: {
     icon: [
-      { url: '/icon.png', type: 'image/png' },
-      { url: '/favicon.ico' },
+      { url: '/icon.png', type: 'image/png', sizes: '500x500' },
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48 64x64' },
     ],
     shortcut: '/favicon.ico',
-    apple: '/icon.png',
+    apple: [{ url: '/icon.png', sizes: '500x500', type: 'image/png' }],
   },
   openGraph: {
     type: 'website',

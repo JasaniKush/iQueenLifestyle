@@ -101,7 +101,7 @@ export default async function HomePage() {
               href="/catalogue"
               className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#111111] hover:text-[#84652A] border-b border-[#C5A059] pb-1 transition self-start sm:self-auto"
             >
-              <span>View All Products</span>
+              <span>Explore Wholesale Catalogue</span>
               <ArrowRight className="w-3.5 h-3.5 text-[#C5A059]" />
             </Link>
           </div>
@@ -397,13 +397,20 @@ export default async function HomePage() {
               <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
                 Our Surat facility integrates CAD pattern grading, dedicated counter-sample development, specialized stitching lines, and 4-stage AQL 2.5 quality assurance for consistent international fit and finishing.
               </p>
-              <div className="pt-2 flex flex-wrap gap-3">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
                   href="/manufacturing"
                   className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#C5A059] hover:bg-[#84652A] text-[#0A0A0A] hover:text-white text-xs font-semibold uppercase tracking-widest rounded-full transition shadow-lg"
                 >
-                  <span>Discover Our Process</span>
+                  <span>Manufacturing &amp; Quality</span>
                   <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/womens-western-wear-manufacturer-india"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#DBC187] hover:text-white border-b border-[#C5A059]/70 pb-1 transition"
+                >
+                  <span>Women&apos;s Western Wear Manufacturer</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>

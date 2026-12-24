@@ -6,7 +6,7 @@ import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
 import { ArrowLeft, ArrowRight, Factory, ShieldCheck, Layers, Award, Sparkles, MapPin, CheckCircle } from 'lucide-react';
 
 export const metadata = buildMetadata({
-  title: "Women's Western Wear Manufacturing Facility in Surat, India",
+  title: 'Manufacturing & Quality Control — Surat, India',
   description:
     "Explore iQueen Lifestyle's apparel manufacturing capabilities in Surat, Gujarat — CMT & Full Package FOB production, AQL 2.5 quality control, and private-label services.",
   path: '/manufacturing',
