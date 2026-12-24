@@ -29,6 +29,9 @@ yarn-error.log*
 # Vercel
 .vercel
 
+# Local runtime fallback data
+/.data/
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts

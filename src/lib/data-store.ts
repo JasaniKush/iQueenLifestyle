@@ -26,6 +26,8 @@ import {
   initialEnquiries,
   initialSiteSettings,
 } from './sample-data';
+import fs from 'fs';
+import path from 'path';
 import { isSupabaseConfigured, getServiceSupabase } from './supabase';
 
 class HybridDataStore {
@@ -2371,6 +2373,46 @@ class HybridDataStore {
     );
   }
 
+  private getHeroFallbackFilePath(): string {
+    return path.join(process.cwd(), '.data', 'hero-slider.json');
+  }
+
+  private readHeroFallbackFromDisk(): {
+    slides?: HeroSlide[];
+    settings?: HeroSliderSettings;
+  } | null {
+    try {
+      const filePath = this.getHeroFallbackFilePath();
+      if (!fs.existsSync(filePath)) return null;
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private writeHeroFallbackToDisk(): void {
+    try {
+      const filePath = this.getHeroFallbackFilePath();
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(
+        filePath,
+        JSON.stringify(
+          {
+            slides: this.heroSlides,
+            settings: this.heroSliderSettings,
+          },
+          null,
+          2
+        ),
+        'utf8'
+      );
+    } catch {
+      // Ignore write errors on read-only filesystems
+    }
+  }
+
   async getHeroSliderConfig(params?: { activeOnly?: boolean }): Promise<{
     slides: HeroSlide[];
     settings: HeroSliderSettings;
@@ -2433,7 +2475,17 @@ class HybridDataStore {
     }
 
     if (!loadedSlidesFromDb || slides.length === 0) {
-      slides = [...this.heroSlides];
+      const diskFallback = this.readHeroFallbackFromDisk();
+      if (diskFallback?.slides && Array.isArray(diskFallback.slides) && diskFallback.slides.length > 0) {
+        this.heroSlides = diskFallback.slides;
+        slides = [...diskFallback.slides];
+      } else {
+        slides = [...this.heroSlides];
+      }
+      if (diskFallback?.settings) {
+        this.heroSliderSettings = diskFallback.settings;
+        settings = { ...diskFallback.settings };
+      }
     }
 
     slides.sort((a, b) => {
@@ -2546,6 +2598,7 @@ class HybridDataStore {
     }
 
     this.heroSlides.push(newSlide);
+    this.writeHeroFallbackToDisk();
     return newSlide;
   }
 
@@ -2659,6 +2712,7 @@ class HybridDataStore {
     const memIdx = this.heroSlides.findIndex((s) => s.id === id);
     if (memIdx !== -1) this.heroSlides[memIdx] = updatedSlide;
     else this.heroSlides.push(updatedSlide);
+    this.writeHeroFallbackToDisk();
     return updatedSlide;
   }
 
@@ -2694,6 +2748,7 @@ class HybridDataStore {
     }
 
     this.heroSlides = this.heroSlides.filter((s) => s.id !== id);
+    this.writeHeroFallbackToDisk();
     return { deletedSlide: target };
   }
 
@@ -2735,6 +2790,7 @@ class HybridDataStore {
     }
 
     this.heroSlides = updated;
+    this.writeHeroFallbackToDisk();
     return updated;
   }
 
@@ -2773,13 +2829,12 @@ class HybridDataStore {
     }
 
     this.heroSliderSettings = nextSettings;
+    this.writeHeroFallbackToDisk();
     return nextSettings;
   }
 }
 
 const globalStore = (global as any).__iqueen_data_store || new HybridDataStore();
-if (process.env.NODE_ENV !== 'production') {
-  (global as any).__iqueen_data_store = globalStore;
-}
+(global as any).__iqueen_data_store = globalStore;
 
 export const dataStore = globalStore as HybridDataStore;
