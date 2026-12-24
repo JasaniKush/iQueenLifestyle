@@ -42,19 +42,46 @@ INSERT INTO public.hero_slides (
   is_active,
   display_order
 )
-VALUES (
-  '22222222-2222-4222-8222-222222222201',
-  '/hero-campaign.webp',
-  '/hero-campaign-mobile.webp',
-  'Tailored for the World. Fashion Beyond Borders.',
-  'Direct factory manufacturing of premium women''s Western wear for global boutique chains, retail distributors, and private labels. Combined wholesale MOQ of 100 pieces across complete orders.',
-  'Explore Catalogue',
-  '/catalogue',
-  'Wholesale Buyer Registration',
-  '/register',
-  true,
-  1
-)
+VALUES
+  (
+    '22222222-2222-4222-8222-222222222201',
+    '/hero-campaign.webp',
+    '/hero-campaign-mobile.webp',
+    'Tailored for the World. Fashion Beyond Borders.',
+    'Direct factory manufacturing of premium women''s Western wear for global boutique chains, retail distributors, and private labels. Combined wholesale MOQ of 100 pieces across complete orders.',
+    'Explore Catalogue',
+    '/catalogue',
+    'Wholesale Buyer Registration',
+    '/register',
+    true,
+    1
+  ),
+  (
+    '22222222-2222-4222-8222-222222222202',
+    '/hero-slide-2.jpg',
+    '/hero-slide-2-mobile.jpg',
+    'Refined Tailoring & Contemporary Silhouettes',
+    'Precision-crafted shirts, structured separates, and modern wholesale collections engineered for global retail buyers.',
+    'Explore Catalogue',
+    '/catalogue',
+    'View Collections',
+    '/collections',
+    true,
+    2
+  ),
+  (
+    '22222222-2222-4222-8222-222222222203',
+    '/hero-slide-3.jpg',
+    '/hero-slide-3-mobile.jpg',
+    'Statement Western Wear for Global Boutiques',
+    'Curated seasonal drops, textured outerwear, and contemporary dresses with a 100-piece combined cart MOQ.',
+    'Explore Catalogue',
+    '/catalogue',
+    'Contact Export Desk',
+    '/contact',
+    true,
+    3
+  )
 ON CONFLICT (id) DO NOTHING;
 
 ALTER TABLE public.hero_slides ENABLE ROW LEVEL SECURITY;

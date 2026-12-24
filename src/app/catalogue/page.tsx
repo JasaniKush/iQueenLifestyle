@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import { dataStore } from '@/lib/data-store';
 import { CatalogueClient } from '@/components/catalogue/CatalogueClient';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { buildBreadcrumbSchema, buildCatalogueIndexSchema, buildMetadata } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,10 +36,13 @@ export default async function CataloguePage() {
   return (
     <>
       <JsonLd
-        data={buildBreadcrumbSchema([
-          { name: 'Home', path: '/' },
-          { name: 'Wholesale Catalogue', path: '/catalogue' },
-        ])}
+        data={[
+          buildCatalogueIndexSchema(publicProducts),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Wholesale Catalogue', path: '/catalogue' },
+          ]),
+        ]}
       />
       <Suspense fallback={null}>
         <CatalogueClient

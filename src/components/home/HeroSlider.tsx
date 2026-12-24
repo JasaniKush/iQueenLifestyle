@@ -59,26 +59,24 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   const activeSlide = safeSlides[currentIndex] || safeSlides[0];
   const isExternalUrl = (url: string) => /^https?:\/\//i.test(url);
 
-  const renderHeading = (headingText: string, index: number) => {
+  const renderHeading = (headingText: string) => {
     if (!headingText) return null;
     // Preserve classic two-line gold accent look for the default headline or multi-sentence headings
     const splitMarker = 'Fashion Beyond Borders.';
     if (headingText.includes(splitMarker)) {
       const lead = headingText.replace(splitMarker, '').trim();
-      const HeadingTag = index === 0 ? 'h1' : 'h2';
       return (
-        <HeadingTag className="font-serif text-3xl sm:text-4xl md:text-[42px] lg:text-5xl xl:text-6xl font-bold tracking-tight text-white leading-[1.08]">
+        <h2 className="font-serif text-3xl sm:text-4xl md:text-[42px] lg:text-5xl xl:text-6xl font-bold tracking-tight text-white leading-[1.08]">
           {lead} <br />
           <span className="italic font-light text-[#DBC187]">{splitMarker}</span>
-        </HeadingTag>
+        </h2>
       );
     }
 
-    const HeadingTag = index === 0 ? 'h1' : 'h2';
     return (
-      <HeadingTag className="font-serif text-3xl sm:text-4xl md:text-[42px] lg:text-5xl xl:text-6xl font-bold tracking-tight text-white leading-[1.08]">
+      <h2 className="font-serif text-3xl sm:text-4xl md:text-[42px] lg:text-5xl xl:text-6xl font-bold tracking-tight text-white leading-[1.08]">
         {headingText}
-      </HeadingTag>
+      </h2>
     );
   };
 
@@ -203,7 +201,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
                   decoding="sync"
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-[75%_15%]"
                 />
               )}
             </div>
@@ -219,7 +217,10 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
       {/* Foreground Slide Content */}
       <div className="relative z-30 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 md:flex-initial flex items-center">
         <div className="w-full max-w-xl md:max-w-[390px] lg:max-w-[500px] xl:max-w-[560px] text-left space-y-3.5 sm:space-y-5 -mt-4 md:mt-0 pb-10 pt-1 md:pt-24 md:pb-14 lg:pt-28 lg:pb-16">
-          {renderHeading(activeSlide.heading, currentIndex)}
+          <h1 className="text-[10px] sm:text-xs font-bold tracking-[0.22em] uppercase text-[#DBC187]">
+            Women&apos;s Western Wear Manufacturer &amp; International Exporter
+          </h1>
+          {renderHeading(activeSlide.heading)}
 
           {activeSlide.subtitle && (
             <p className="max-w-lg text-xs sm:text-sm lg:text-[15px] text-white/85 font-light leading-relaxed">

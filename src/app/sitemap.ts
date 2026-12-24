@@ -3,29 +3,31 @@ import { dataStore } from '@/lib/data-store';
 
 export const dynamic = 'force-dynamic';
 
+const STATIC_LAST_MODIFIED = new Date('2026-12-24T00:00:00.000Z');
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://iqueenlifestyle.com';
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${baseUrl}`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
-    { url: `${baseUrl}/catalogue`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${baseUrl}/collections`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${baseUrl}/womens-western-wear-manufacturer-india`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
-    { url: `${baseUrl}/womens-clothing-wholesale-supplier`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
-    { url: `${baseUrl}/womens-apparel-exporter-india`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
-    { url: `${baseUrl}/wholesale-clothing-for-boutiques`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
-    { url: `${baseUrl}/manufacturing`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/wholesale-moq`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/how-to-order`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
-    { url: `${baseUrl}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
-    { url: `${baseUrl}/privacy-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
-    { url: `${baseUrl}/terms-and-conditions`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
-    { url: `${baseUrl}/shipping-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
-    { url: `${baseUrl}/refund-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
-    { url: `${baseUrl}/cookie-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${baseUrl}`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${baseUrl}/catalogue`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/collections`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${baseUrl}/womens-western-wear-manufacturer-india`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/womens-clothing-wholesale-supplier`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/womens-apparel-exporter-india`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/wholesale-clothing-for-boutiques`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${baseUrl}/manufacturing`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/wholesale-moq`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/how-to-order`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/faq`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/about`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.75 },
+    { url: `${baseUrl}/contact`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'monthly', priority: 0.75 },
+    { url: `${baseUrl}/privacy-policy`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/terms-and-conditions`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/shipping-policy`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/refund-policy`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/cookie-policy`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: 'yearly', priority: 0.3 },
   ];
 
   const dynamicEntries: MetadataRoute.Sitemap = [];

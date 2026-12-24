@@ -135,22 +135,27 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-gold-300 transition">
-                  Contact Us
+                <Link href="/collections" className="hover:text-gold-300 transition">
+                  Our Collections
                 </Link>
               </li>
               <li>
-                <Link href="/collections" className="hover:text-gold-300 transition">
-                  Our Collections
+                <Link href="/catalogue" className="hover:text-gold-300 transition">
+                  Wholesale Catalogue
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-gold-300 transition">
+                  Contact Us
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Col 2: Customer Information */}
+          {/* Col 2: Wholesale & Export */}
           <div className="lg:col-span-2 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-widest text-gold-400">
-              Customer Information
+              Wholesale &amp; Export
             </h4>
             <ul className="space-y-2 text-xs text-charcoal-300">
               <li>
@@ -166,11 +171,6 @@ export const Footer: React.FC = () => {
               <li>
                 <Link href="/faq" className="hover:text-gold-300 transition">
                   Frequently Asked Questions
-                </Link>
-              </li>
-              <li>
-                <Link href="/catalogue" className="hover:text-gold-300 transition">
-                  Wholesale Catalogue
                 </Link>
               </li>
               <li>

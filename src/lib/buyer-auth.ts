@@ -119,46 +119,116 @@ export async function setStoredBuyerPasswordHash(
   }
 }
 
+function getResetSigningSecret(): string {
+  return (
+    process.env.BUYER_RESET_SECRET?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.ADMIN_1_HASH?.trim() ||
+    'iqueen-buyer-reset-fallback-secret'
+  );
+}
+
+function signStatelessResetPayload(email: string, expiresAtMs: number): string {
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const payload = Buffer.from(
+    JSON.stringify({ e: email.toLowerCase(), x: expiresAtMs, n: nonce }),
+    'utf8'
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getResetSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  return `st_${payload}.${sig}`;
+}
+
+function verifyStatelessResetPayload(rawToken: string): {
+  valid: boolean;
+  email?: string;
+  reason?: 'invalid' | 'expired' | 'used';
+} {
+  if (!rawToken.startsWith('st_')) return { valid: false, reason: 'invalid' };
+  const body = rawToken.slice(3);
+  const dotIdx = body.indexOf('.');
+  if (dotIdx <= 0) return { valid: false, reason: 'invalid' };
+  const payload = body.slice(0, dotIdx);
+  const sig = body.slice(dotIdx + 1);
+  const expectedSig = crypto
+    .createHmac('sha256', getResetSigningSecret())
+    .update(payload)
+    .digest('base64url');
+
+  try {
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return { valid: false, reason: 'invalid' };
+    }
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!parsed?.e || typeof parsed?.x !== 'number') {
+      return { valid: false, reason: 'invalid' };
+    }
+    if (parsed.x <= Date.now()) {
+      return { valid: false, reason: 'expired' };
+    }
+    const tokenHash = hashRecoveryToken(rawToken);
+    const mem = globalBuyerResetTokens.get(tokenHash);
+    if (mem?.usedAt) {
+      return { valid: false, reason: 'used' };
+    }
+    return { valid: true, email: String(parsed.e).toLowerCase() };
+  } catch {
+    return { valid: false, reason: 'invalid' };
+  }
+}
+
 export async function createBuyerResetToken(email: string): Promise<string> {
   const cleanEmail = email.trim().toLowerCase();
-  const rawToken = crypto.randomBytes(32).toString('hex');
-  const tokenHash = hashRecoveryToken(rawToken);
   const expiresAtMs = Date.now() + RESET_TOKEN_TTL_MS;
   const expiresAtIso = new Date(expiresAtMs).toISOString();
-
-  // Invalidate prior unused tokens for this email in memory
-  globalBuyerResetTokens.forEach((rec, key) => {
-    if (rec.email === cleanEmail && !rec.usedAt) {
-      globalBuyerResetTokens.set(key, { ...rec, usedAt: Date.now() });
-    }
-  });
-
-  globalBuyerResetTokens.set(tokenHash, {
-    email: cleanEmail,
-    tokenHash,
-    expiresAt: expiresAtMs,
-    usedAt: null,
-  });
+  let rawToken = crypto.randomBytes(32).toString('hex');
+  let persistedInDb = false;
 
   if (isSupabaseConfigured()) {
     try {
       const client = getServiceSupabase();
-      // Mark previous unused tokens as used
+      const tokenHash = hashRecoveryToken(rawToken);
       await client
         .from('buyer_password_resets')
         .update({ used_at: new Date().toISOString() })
         .ilike('email', cleanEmail)
         .is('used_at', null);
 
-      await client.from('buyer_password_resets').insert({
+      const { error } = await client.from('buyer_password_resets').insert({
         email: cleanEmail,
         token_hash: tokenHash,
         expires_at: expiresAtIso,
       });
+      if (!error) {
+        persistedInDb = true;
+      }
     } catch {
-      // Graceful fallback to in-memory token store if table isn't migrated yet
+      persistedInDb = false;
     }
   }
+
+  // Fallback to signed stateless token if DB table isn't migrated yet
+  if (!persistedInDb) {
+    rawToken = signStatelessResetPayload(cleanEmail, expiresAtMs);
+  }
+
+  const finalHash = hashRecoveryToken(rawToken);
+  globalBuyerResetTokens.forEach((rec, key) => {
+    if (rec.email === cleanEmail && !rec.usedAt) {
+      globalBuyerResetTokens.set(key, { ...rec, usedAt: Date.now() });
+    }
+  });
+  globalBuyerResetTokens.set(finalHash, {
+    email: cleanEmail,
+    tokenHash: finalHash,
+    expiresAt: expiresAtMs,
+    usedAt: null,
+  });
 
   return rawToken;
 }
@@ -169,6 +239,9 @@ export async function verifyBuyerResetToken(rawToken: string): Promise<{
   reason?: 'invalid' | 'expired' | 'used';
 }> {
   const cleaned = String(rawToken || '').trim();
+  if (cleaned.startsWith('st_')) {
+    return verifyStatelessResetPayload(cleaned);
+  }
   if (!/^[a-f0-9]{64}$/i.test(cleaned)) {
     return { valid: false, reason: 'invalid' };
   }
@@ -218,6 +291,13 @@ export async function consumeBuyerResetToken(rawToken: string): Promise<{
   const mem = globalBuyerResetTokens.get(tokenHash);
   if (mem) {
     globalBuyerResetTokens.set(tokenHash, { ...mem, usedAt: Date.now() });
+  } else if (rawToken.trim().startsWith('st_')) {
+    globalBuyerResetTokens.set(tokenHash, {
+      email: check.email,
+      tokenHash,
+      expiresAt: Date.now() + RESET_TOKEN_TTL_MS,
+      usedAt: Date.now(),
+    });
   }
 
   if (isSupabaseConfigured()) {

@@ -35,6 +35,38 @@ export const initialHeroSlides: HeroSlide[] = [
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
   },
+  {
+    id: '22222222-2222-4222-8222-222222222202',
+    image_url: '/hero-slide-2.jpg',
+    mobile_image_url: '/hero-slide-2-mobile.jpg',
+    heading: 'Refined Tailoring & Contemporary Silhouettes',
+    subtitle:
+      'Precision-crafted shirts, structured separates, and modern wholesale collections engineered for global retail buyers.',
+    cta_text: 'Explore Catalogue',
+    cta_url: '/catalogue',
+    secondary_cta_text: 'View Collections',
+    secondary_cta_url: '/collections',
+    is_active: true,
+    display_order: 2,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: '22222222-2222-4222-8222-222222222203',
+    image_url: '/hero-slide-3.jpg',
+    mobile_image_url: '/hero-slide-3-mobile.jpg',
+    heading: 'Statement Western Wear for Global Boutiques',
+    subtitle:
+      'Curated seasonal drops, textured outerwear, and contemporary dresses with a 100-piece combined cart MOQ.',
+    cta_text: 'Explore Catalogue',
+    cta_url: '/catalogue',
+    secondary_cta_text: 'Contact Export Desk',
+    secondary_cta_url: '/contact',
+    is_active: true,
+    display_order: 3,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
 ];
 
 export const initialCategories: Category[] = [

@@ -48,6 +48,17 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!isEmailProviderConfigured()) {
+      console.warn('[BuyerForgotPassword] RESEND_API_KEY not configured; recovery email not dispatched.');
+      return NextResponse.json(
+        {
+          error:
+            'Password recovery email service is not configured yet (RESEND_API_KEY missing). Please contact export@iqueenlifestyle.com or +91 96011 93420.',
+        },
+        { status: 503 }
+      );
+    }
+
     // Never expose admin accounts or issue buyer recovery tokens for admins
     if (findAdminByIdentifier(emailRaw)) {
       return NextResponse.json({ success: true, message: GENERIC_SUCCESS_MESSAGE });
@@ -63,24 +74,29 @@ export async function POST(request: Request) {
     const baseUrl = resolveBaseUrl(request);
     const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
-    if (isEmailProviderConfigured()) {
-      const rendered = buildBuyerPasswordResetEmail({
-        fullName: profile.full_name,
-        resetUrl,
-        expiresMinutes: 30,
-      });
+    const rendered = buildBuyerPasswordResetEmail({
+      fullName: profile.full_name,
+      resetUrl,
+      expiresMinutes: 30,
+    });
 
-      const sendRes = await sendTransactionalEmail({
-        to: profile.email,
-        email: rendered,
-        idempotencyKey: `buyer-reset-${Date.now()}-${profile.id}`,
-      });
+    const sendRes = await sendTransactionalEmail({
+      to: profile.email,
+      email: rendered,
+      idempotencyKey: `buyer-reset-${Date.now()}-${profile.id}`,
+    });
 
-      if (!sendRes.ok) {
-        console.warn('[BuyerForgotPassword] Email delivery failed:', sendRes.error);
-      }
-    } else {
-      console.warn('[BuyerForgotPassword] RESEND_API_KEY not configured; recovery email not dispatched.');
+    if (!sendRes.ok) {
+      console.error('[BuyerForgotPassword] Email delivery failed:', sendRes.error);
+      return NextResponse.json(
+        {
+          error:
+            sendRes.error && sendRes.error.toLowerCase().includes('verify')
+              ? 'Email sender domain is not verified in Resend yet. Please verify your domain or set EMAIL_FROM in environment variables.'
+              : `Unable to send recovery email right now (${sendRes.error || 'provider error'}).`,
+        },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({

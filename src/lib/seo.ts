@@ -7,6 +7,8 @@ export const VERIFIED_BUSINESS = {
   name: 'iQueen Lifestyle',
   legalName: 'iQueen Lifestyle',
   tagline: 'Fashion Beyond Borders.',
+  description:
+    "Women's Western Wear manufacturer, wholesale supplier, and international apparel exporter based in Surat, Gujarat, India.",
   email: 'export@iqueenlifestyle.com',
   telephone: '+91-96011-93420',
   telephoneDisplay: '+91 96011 93420',
@@ -112,11 +114,20 @@ export function buildOrganizationSchema() {
     '@type': 'Organization',
     '@id': `${SITE_URL}/#organization`,
     name: VERIFIED_BUSINESS.name,
+    legalName: VERIFIED_BUSINESS.legalName,
+    description: VERIFIED_BUSINESS.description,
     url: SITE_URL,
     logo: `${SITE_URL}/og-logo.png`,
     email: VERIFIED_BUSINESS.email,
     telephone: VERIFIED_BUSINESS.telephone,
     sameAs: [...VERIFIED_BUSINESS.sameAs],
+    knowsAbout: [
+      "Women's Western Wear Manufacturing",
+      "Wholesale Women's Clothing",
+      'International Apparel Export',
+      'Private Label Garment Production',
+    ],
+    areaServed: 'Worldwide',
     address: {
       '@type': 'PostalAddress',
       streetAddress: VERIFIED_BUSINESS.address.streetAddress,
@@ -204,6 +215,54 @@ export function buildCollectionPageSchema(collection: Collection, products: Prod
         position: idx + 1,
         url: buildCanonicalUrl(`/catalogue/${prod.id}`),
         name: prod.title,
+      })),
+    },
+  };
+}
+
+export function buildCatalogueIndexSchema(products: Product[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: "Women's Western Wear Wholesale Catalogue — iQueen Lifestyle",
+    description:
+      "Browse iQueen Lifestyle's wholesale women's Western wear catalogue: dresses, co-ord sets, tops, jumpsuits, and outerwear with a 100-piece combined cart MOQ.",
+    url: buildCanonicalUrl('/catalogue'),
+    isPartOf: {
+      '@id': `${SITE_URL}/#website`,
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: products.length,
+      itemListElement: products.slice(0, 24).map((prod, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: buildCanonicalUrl(`/catalogue/${prod.id}`),
+        name: prod.title,
+      })),
+    },
+  };
+}
+
+export function buildCollectionsIndexSchema(collections: Collection[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: "Women's Western Wear Wholesale Collections — iQueen Lifestyle",
+    description:
+      "Explore curated wholesale women's Western wear collections from iQueen Lifestyle — evening dresses, linen co-ord sets, tailored blazers, and resortwear manufactured in India.",
+    url: buildCanonicalUrl('/collections'),
+    isPartOf: {
+      '@id': `${SITE_URL}/#website`,
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: collections.length,
+      itemListElement: collections.map((col, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: buildCanonicalUrl(`/collections/${col.slug}`),
+        name: col.title,
       })),
     },
   };

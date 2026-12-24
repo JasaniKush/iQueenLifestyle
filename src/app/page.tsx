@@ -3,8 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { dataStore } from '@/lib/data-store';
 import { HeroSlider } from '@/components/home/HeroSlider';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { buildFaqPageSchema, buildMetadata, buildProductAltText } from '@/lib/seo';
+import { buildMetadata, buildProductAltText } from '@/lib/seo';
 import { formatWholesalePrice } from '@/lib/price-utils';
 import {
   ArrowRight,
@@ -19,9 +18,9 @@ import {
 export const dynamic = 'force-dynamic';
 
 export const metadata = buildMetadata({
-  title: 'iQueen Lifestyle — International Fashion Catalogue & Wholesale Platform',
+  title: "iQueen Lifestyle | Women's Western Wear Manufacturer & Exporter",
   description:
-    "iQueen Lifestyle is a women's western wear manufacturer and wholesale exporter from India. Explore our fashion collections and connect with us for bulk wholesale enquiries.",
+    "iQueen Lifestyle is a women's Western Wear manufacturer and international wholesale exporter from India. Discover premium collections, bulk ordering and export solutions.",
   path: '/',
   absoluteTitle: true,
 });
@@ -71,10 +70,7 @@ export default async function HomePage() {
   }));
 
   return (
-    <>
-      <JsonLd data={buildFaqPageSchema(HOMEPAGE_FAQS)} />
-
-      <div className="overflow-x-hidden">
+    <div className="overflow-x-hidden">
         {/* SECTION 1 — FULL-SCREEN HERO SLIDER */}
         <HeroSlider
           slides={heroConfig.slides}
@@ -339,14 +335,21 @@ export default async function HomePage() {
                 Headquartered in Surat, Gujarat, iQueen Lifestyle is a women&apos;s Western wear manufacturer, wholesale supplier, and international apparel exporter serving global boutiques, fashion retailers, and private labels.
               </p>
               <p className="text-xs sm:text-sm text-charcoal-600 leading-relaxed">
-                From structured blazers and tailored co-ord sets to evening dresses and resort separates, our lines combine contemporary Western silhouettes with dependable export execution.
+                From structured blazers and tailored co-ord sets to evening dresses and resort separates, our lines combine contemporary Western silhouettes with dependable export execution for buyers across the UK, USA, UAE, Germany, Australia, Canada, and global markets.
               </p>
-              <div className="pt-2">
+              <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
                   href="/about"
                   className="inline-flex items-center gap-2 px-6 py-3 bg-[#111111] hover:bg-[#C5A059] text-white hover:text-[#0A0A0A] text-xs font-semibold uppercase tracking-widest rounded-full transition"
                 >
-                  <span>Learn More</span>
+                  <span>About iQueen Lifestyle</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link
+                  href="/womens-apparel-exporter-india"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#84652A] hover:text-[#111111] border-b border-[#C5A059] pb-0.5 transition"
+                >
+                  <span>International Export Solutions</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -437,7 +440,7 @@ export default async function HomePage() {
                 href="/contact"
                 className="w-full sm:w-auto px-8 py-3.5 bg-[#C5A059] hover:bg-[#84652A] text-[#0A0A0A] hover:text-white font-semibold text-xs uppercase tracking-widest rounded-full transition shadow-lg inline-flex items-center justify-center gap-2"
               >
-                <span>Contact Us</span>
+                <span>Contact Export Desk</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a
@@ -453,6 +456,5 @@ export default async function HomePage() {
           </div>
         </section>
       </div>
-    </>
   );
 }

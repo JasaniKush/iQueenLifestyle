@@ -35,11 +35,11 @@ const gaMeasurementId = rawGaId && /^[A-Z0-9-]+$/i.test(rawGaId) ? rawGaId : und
 export const metadata: Metadata = {
   metadataBase: new URL('https://iqueenlifestyle.com'),
   title: {
-    default: 'iQueen Lifestyle — International Fashion Catalogue & Wholesale Platform',
+    default: "iQueen Lifestyle | Women's Western Wear Manufacturer & Exporter",
     template: '%s | iQueen Lifestyle',
   },
   description:
-    "iQueen Lifestyle is a women's western wear manufacturer and wholesale exporter from India. Explore our fashion collections and connect with us for bulk wholesale enquiries.",
+    "iQueen Lifestyle is a women's Western Wear manufacturer and international wholesale exporter from India. Discover premium collections, bulk ordering and export solutions.",
   keywords: [
     "Women's Western Wear Manufacturer in India",
     "Women's Clothing Manufacturer in India",
@@ -76,23 +76,23 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://iqueenlifestyle.com',
     siteName: 'iQueen Lifestyle',
-    title: 'iQueen Lifestyle — B2B Women Western Wear Manufacturer & Exporter',
+    title: "iQueen Lifestyle | Women's Western Wear Manufacturer & Exporter",
     description:
-      'Direct manufacturer & bulk exporter of contemporary women’s Western wear. Combined Cart MOQ: 100 Pcs. Worldwide FOB/CIF delivery.',
+      "iQueen Lifestyle is a women's Western Wear manufacturer and international wholesale exporter from India. Discover premium collections, bulk ordering and export solutions.",
     images: [
       {
         url: '/og-logo.png',
         width: 1200,
         height: 630,
-        alt: 'iQueen Lifestyle — Fashion Export Global',
+        alt: "iQueen Lifestyle — Women's Western Wear Manufacturer & International Exporter",
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'iQueen Lifestyle — B2B Women Western Wear Manufacturer & Exporter',
+    title: "iQueen Lifestyle | Women's Western Wear Manufacturer & Exporter",
     description:
-      'Direct manufacturer & bulk exporter of contemporary women’s Western wear. Combined Cart MOQ: 100 Pcs.',
+      "iQueen Lifestyle is a women's Western Wear manufacturer and international wholesale exporter from India. Discover premium collections, bulk ordering and export solutions.",
     images: ['/og-logo.png'],
   },
   robots: {

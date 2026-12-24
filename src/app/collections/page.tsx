@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { dataStore } from '@/lib/data-store';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { buildBreadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { buildBreadcrumbSchema, buildCollectionsIndexSchema, buildMetadata } from '@/lib/seo';
 import { ArrowRight } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -21,10 +21,13 @@ export default async function CollectionsPage() {
   return (
     <>
       <JsonLd
-        data={buildBreadcrumbSchema([
-          { name: 'Home', path: '/' },
-          { name: 'Collections', path: '/collections' },
-        ])}
+        data={[
+          buildCollectionsIndexSchema(collections),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Collections', path: '/collections' },
+          ]),
+        ]}
       />
       <div className="space-y-10 sm:space-y-16 pb-12 sm:pb-20">
       {/* Header */}
