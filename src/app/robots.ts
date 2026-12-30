@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/', '/buyer/'],
+        disallow: ['/admin/', '/api/', '/buyer/', '/catalogue?*search='],
       },
       {
         userAgent: 'facebookexternalhit',
@@ -22,6 +22,5 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: 'https://iqueenlifestyle.com/sitemap.xml',
-    host: 'https://iqueenlifestyle.com',
   };
 }

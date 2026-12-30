@@ -286,8 +286,38 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
+        {/* International Markets (Crawlable Hub Links) */}
+        <div className="mt-10 pt-6 border-t border-charcoal-800/70 flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2 text-[11px] text-charcoal-400">
+          <span className="uppercase tracking-wider text-gold-400 font-semibold text-[10px]">
+            Export Markets:
+          </span>
+          <Link href="/uk/womens-clothing-wholesale" className="hover:text-gold-300 transition">
+            UK Wholesale
+          </Link>
+          <span>&bull;</span>
+          <Link href="/uae/womens-clothing-wholesale" className="hover:text-gold-300 transition">
+            UAE &amp; Dubai Wholesale
+          </Link>
+          <span>&bull;</span>
+          <Link href="/de/damenmode-grosshandel" className="hover:text-gold-300 transition">
+            Germany (Damenmode Großhandel)
+          </Link>
+          <span>&bull;</span>
+          <Link href="/au/womens-clothing-wholesale" className="hover:text-gold-300 transition">
+            Australia Wholesale
+          </Link>
+          <span>&bull;</span>
+          <Link href="/ca/womens-clothing-wholesale" className="hover:text-gold-300 transition">
+            Canada Wholesale
+          </Link>
+          <span>&bull;</span>
+          <Link href="/us/womens-clothing-wholesale" className="hover:text-gold-300 transition">
+            USA Wholesale
+          </Link>
+        </div>
+
         {/* Bottom Copyright & Quick Legal Navigation */}
-        <div className="mt-12 pt-6 border-t border-charcoal-800 text-[11px] text-charcoal-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mt-6 pt-6 border-t border-charcoal-800 text-[11px] text-charcoal-400 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             &copy; {new Date().getFullYear()} iQueen Lifestyle. All rights reserved. Registered in Surat, Gujarat, India.
           </div>

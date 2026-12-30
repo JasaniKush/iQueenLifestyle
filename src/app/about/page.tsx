@@ -164,13 +164,25 @@ export default function AboutPage() {
         <p className="text-xs text-charcoal-500 max-w-md mx-auto">
           Contact our international trade directors to discuss custom sample developments, factory capacity bookings, and volume price matrices.
         </p>
-        <div className="pt-2">
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/catalogue"
+            className="inline-flex items-center gap-2 px-7 py-3.5 bg-charcoal-900 hover:bg-gold-600 text-white font-semibold text-xs uppercase tracking-widest rounded transition"
+          >
+            <span>Explore Wholesale Catalogue</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/manufacturing"
+            className="inline-flex items-center gap-2 px-6 py-3.5 bg-white border border-charcoal-300 hover:border-gold-500 text-charcoal-900 font-semibold text-xs uppercase tracking-widest rounded transition"
+          >
+            <span>Manufacturing &amp; Quality</span>
+          </Link>
           <Link
             href="/register"
-            className="inline-flex items-center gap-2 px-8 py-3.5 bg-charcoal-900 hover:bg-gold-600 text-white font-semibold text-xs uppercase tracking-widest rounded transition"
+            className="inline-flex items-center gap-2 px-6 py-3.5 bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-semibold text-xs uppercase tracking-widest rounded transition"
           >
             <span>Apply as Wholesale Partner</span>
-            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>

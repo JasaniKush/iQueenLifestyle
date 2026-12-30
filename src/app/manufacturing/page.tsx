@@ -109,7 +109,7 @@ export default function ManufacturingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="p-6 bg-champagne-50/50 rounded-xl border border-charcoal-200 space-y-2">
               <div className="font-mono text-xs font-bold text-gold-700">Phase 01</div>
-              <h4 className="font-serif text-lg font-bold text-charcoal-900">Tech-Pack &amp; Pattern Grading</h4>
+              <h3 className="font-serif text-lg font-bold text-charcoal-900">Tech-Pack &amp; Pattern Grading</h3>
               <p className="text-xs text-charcoal-600">
                 Precision pattern grading to international fit standards (UK, European, and US size charts) ensuring impeccable drape and posture.
               </p>
@@ -117,7 +117,7 @@ export default function ManufacturingPage() {
 
             <div className="p-6 bg-champagne-50/50 rounded-xl border border-charcoal-200 space-y-2">
               <div className="font-mono text-xs font-bold text-gold-700">Phase 02</div>
-              <h4 className="font-serif text-lg font-bold text-charcoal-900">Fabric Sourcing &amp; Testing</h4>
+              <h3 className="font-serif text-lg font-bold text-charcoal-900">Fabric Sourcing &amp; Testing</h3>
               <p className="text-xs text-charcoal-600">
                 Direct access to Surat&apos;s premium weaving and knitting mills for georgettes, satins, crepes, linens, organza, and suiting blends.
               </p>
@@ -125,7 +125,7 @@ export default function ManufacturingPage() {
 
             <div className="p-6 bg-champagne-50/50 rounded-xl border border-charcoal-200 space-y-2">
               <div className="font-mono text-xs font-bold text-gold-700">Phase 03</div>
-              <h4 className="font-serif text-lg font-bold text-charcoal-900">Precision Cutting &amp; Assembly</h4>
+              <h3 className="font-serif text-lg font-bold text-charcoal-900">Precision Cutting &amp; Assembly</h3>
               <p className="text-xs text-charcoal-600">
                 Laser-aligned lay cutting followed by specialized stitching lines equipped for delicate rolled hems, structured shoulder pads, and clean french seams.
               </p>
@@ -133,7 +133,7 @@ export default function ManufacturingPage() {
 
             <div className="p-6 bg-champagne-50/50 rounded-xl border border-charcoal-200 space-y-2">
               <div className="font-mono text-xs font-bold text-gold-700">Phase 04</div>
-              <h4 className="font-serif text-lg font-bold text-charcoal-900">Export Packing &amp; Dispatch</h4>
+              <h3 className="font-serif text-lg font-bold text-charcoal-900">Export Packing &amp; Dispatch</h3>
               <p className="text-xs text-charcoal-600">
                 Steam pressing, individual polybagging, carton consolidation, and palletization for ocean container loading or express air cargo.
               </p>
@@ -147,9 +147,9 @@ export default function ManufacturingPage() {
             <span className="text-[10px] font-bold tracking-widest2 uppercase text-gold-400">
               Factory Location &amp; Showroom — Surat, Gujarat
             </span>
-            <h3 className="font-serif text-2xl font-bold">
+            <h2 className="font-serif text-2xl font-bold">
               Visit Our Production Facility in Surat, Gujarat
-            </h3>
+            </h2>
             <p className="text-xs text-charcoal-300 leading-relaxed">
               We welcome prospective international buyers, brand designers, and retail sourcing managers for scheduled factory tours and showroom fabric evaluations across our Duchess Satin, Crepe, Georgette, Viscose, European Linen, and Rib Cotton wholesale lines.
             </p>

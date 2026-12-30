@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = buildMetadata({
   title: "iQueen Lifestyle | Women's Western Wear Manufacturer & Exporter",
   description:
-    "iQueen Lifestyle is a women's Western Wear manufacturer and international wholesale exporter from India. Discover premium collections, bulk ordering and export solutions.",
+    "Women's Western Wear manufacturer and wholesale exporter from Surat, India. Mix styles with a 100-piece combined cart MOQ for global boutiques & retailers.",
   path: '/',
   absoluteTitle: true,
 });
@@ -213,7 +213,7 @@ export default async function HomePage() {
                   <div className="relative aspect-[3/4] w-full overflow-hidden">
                     <Image
                       src={col.cover_image_url}
-                      alt={col.title}
+                      alt={`${col.title} — Wholesale Women's Western Wear Collection by iQueen Lifestyle`}
                       fill
                       loading="lazy"
                       sizes="(max-width: 640px) 72vw, (max-width: 1024px) 50vw, 25vw"

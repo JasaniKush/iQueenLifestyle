@@ -100,9 +100,9 @@ export default function HowToOrderPage() {
                       <Icon className="w-5 h-5" />
                     </div>
                   </div>
-                  <h3 className="font-serif text-lg font-bold text-charcoal-900 leading-snug">
+                  <h2 className="font-serif text-lg font-bold text-charcoal-900 leading-snug">
                     {st.title}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-charcoal-600 leading-relaxed">
                     {st.desc}
                   </p>

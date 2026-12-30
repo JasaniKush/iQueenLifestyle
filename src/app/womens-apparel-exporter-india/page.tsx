@@ -1,12 +1,13 @@
 import React from 'react';
 import { WholesaleLandingTemplate } from '@/components/seo/WholesaleLandingTemplate';
-import { buildMetadata } from '@/lib/seo';
+import { COUNTRY_HREFLANG_ALTERNATES, buildMetadata } from '@/lib/seo';
 
 export const metadata = buildMetadata({
   title: "Women's Apparel Exporter from India — FOB & CIF Worldwide",
   description:
     "Trusted women's apparel exporter from India supplying global retail buyers with FOB, CIF, and EXW shipping, AQL 2.5 inspection, and export-compliant garment packaging.",
   path: '/womens-apparel-exporter-india',
+  languages: COUNTRY_HREFLANG_ALTERNATES,
 });
 
 export default function WomensApparelExporterIndiaPage() {
@@ -81,10 +82,15 @@ export default function WomensApparelExporterIndiaPage() {
         },
       ]}
       relatedLinks={[
+        { label: 'UK Wholesale', href: '/uk/womens-clothing-wholesale' },
+        { label: 'UAE & Dubai Wholesale', href: '/uae/womens-clothing-wholesale' },
+        { label: 'Germany (Damenmode Großhandel)', href: '/de/damenmode-grosshandel' },
+        { label: 'Australia Wholesale', href: '/au/womens-clothing-wholesale' },
+        { label: 'Canada Wholesale', href: '/ca/womens-clothing-wholesale' },
+        { label: 'USA Wholesale', href: '/us/womens-clothing-wholesale' },
         { label: 'Shipping & Delivery Policy', href: '/shipping-policy' },
         { label: "Women's Western Wear Manufacturer", href: '/womens-western-wear-manufacturer-india' },
         { label: 'Contact Export Directors', href: '/contact' },
-        { label: 'About iQueen Lifestyle', href: '/about' },
       ]}
     />
   );

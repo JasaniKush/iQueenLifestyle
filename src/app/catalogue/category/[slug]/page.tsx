@@ -16,6 +16,58 @@ import { ArrowLeft, ArrowRight, Layers } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
+const CATEGORY_SEO_META: Record<string, { metaDesc: string; introHeading: string; introBody: string }> = {
+  dresses: {
+    metaDesc:
+      "Source wholesale women's Western dresses directly from iQueen Lifestyle in Surat, India. Evening, midi, and resort dresses with 100-piece combined cart MOQ.",
+    introHeading: "Wholesale Women's Dresses Manufactured in Surat, India",
+    introBody:
+      "Our dresses line spans structured eveningwear, satin midi silhouettes, and tiered resort dresses crafted for international boutiques and multi-brand retailers.",
+  },
+  'co-ord-sets': {
+    metaDesc:
+      "Wholesale women's co-ord sets manufacturer in India. Matching linen, crepe, and tailored blazer-trouser sets with a 100-piece combined cart MOQ.",
+    introHeading: "Wholesale Co-ord Sets & Matching Separates for Boutiques",
+    introBody:
+      "Coordinated two-piece and three-piece sets engineered for high retail sell-through—combining breathable linen blends, textured crepe, and tailored suiting.",
+  },
+  tops: {
+    metaDesc:
+      "Wholesale women's tops supplier from India. Satin blouses, organza peplum tops, and everyday Western tops with 100-piece combined cart MOQ.",
+    introHeading: "Wholesale Women's Tops & Blouses Direct from Factory",
+    introBody:
+      "From fluid organza statement blouses to versatile daywear tops, each style is graded for consistent international boutique fit and export-ready finishing.",
+  },
+  shirts: {
+    metaDesc:
+      "Wholesale women's Western shirts manufacturer in Surat, India. Crisp poplin, satin, and tailored button-downs with 100-piece combined cart MOQ.",
+    introHeading: "Tailored Wholesale Women's Shirts for Global Retailers",
+    introBody:
+      "Precision-stitched button-downs, relaxed resort shirts, and executive silhouettes built for contemporary womenswear floors and private-label assortments.",
+  },
+  jumpsuits: {
+    metaDesc:
+      "Wholesale women's jumpsuits manufacturer & exporter from India. Tailored crepe and day-to-evening jumpsuits with 100-piece combined cart MOQ.",
+    introHeading: "Wholesale Women's Jumpsuits for Day-to-Evening Retail",
+    introBody:
+      "Belted wide-leg jumpsuits and structured one-piece silhouettes designed for effortless boutique merchandising across UK, EU, US, UAE, and APAC markets.",
+  },
+  outerwear: {
+    metaDesc:
+      "Wholesale women's blazers and outerwear manufacturer in India. Tailored wool-blend blazers and structured jackets with 100-piece combined cart MOQ.",
+    introHeading: "Tailored Wholesale Blazers & Women's Outerwear",
+    introBody:
+      "Double-breasted blazers and structured layering pieces crafted with clean lapel construction and export-grade lining for autumn, winter, and corporate edits.",
+  },
+  'skirts-trousers': {
+    metaDesc:
+      "Wholesale women's skirts and wide-leg trousers supplier from Surat, India. Export-graded Western bottoms with 100-piece combined cart MOQ.",
+    introHeading: "Wholesale Women's Skirts & Tailored Trousers",
+    introBody:
+      "High-waisted wide-leg trousers and contemporary skirts tailored to pair seamlessly with our blouses, tops, and blazers in a single 100-piece combined order.",
+  },
+};
+
 export async function generateMetadata({
   params,
 }: {
@@ -36,11 +88,17 @@ export async function generateMetadata({
     });
   }
 
+  const richMeta = CATEGORY_SEO_META[category.slug];
+  const baseDesc = category.description?.trim() || '';
+  const finalDesc =
+    baseDesc.length >= 120
+      ? baseDesc
+      : richMeta?.metaDesc ||
+        `Source wholesale women's ${category.name.toLowerCase()} directly from iQueen Lifestyle in Surat, India. Combined 100-piece cart MOQ with global FOB/CIF export.`;
+
   return buildMetadata({
     title: `Wholesale ${category.name} Manufacturer & Supplier India`,
-    description:
-      category.description?.trim() ||
-      `Source wholesale women's ${category.name.toLowerCase()} directly from iQueen Lifestyle in Surat, India. Combined 100-piece cart MOQ with global FOB/CIF export.`,
+    description: finalDesc,
     path: `/catalogue/category/${category.slug}`,
     keywords: [
       `wholesale ${category.name.toLowerCase()} India`,
@@ -230,9 +288,9 @@ export default async function CategoryHubPage({
                         <div className="text-[10px] uppercase tracking-wider font-bold text-gold-700">
                           {prod.category}
                         </div>
-                        <h2 className="font-serif text-sm sm:text-lg font-bold text-charcoal-900 line-clamp-1 group-hover:text-gold-700 transition">
+                        <h3 className="font-serif text-sm sm:text-lg font-bold text-charcoal-900 line-clamp-1 group-hover:text-gold-700 transition">
                           {prod.title}
-                        </h2>
+                        </h3>
                         {prod.fabric && (
                           <p className="text-[11px] sm:text-xs text-charcoal-600 line-clamp-1">
                             Fabric: {prod.fabric}
@@ -262,10 +320,12 @@ export default async function CategoryHubPage({
           <div className="p-6 sm:p-8 rounded-xl bg-champagne-50/50 border border-charcoal-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
               <h2 className="font-serif text-xl font-bold text-charcoal-900">
-                Sourcing Wholesale {category.name} for Your Boutique or Retail Brand?
+                {CATEGORY_SEO_META[category.slug]?.introHeading ||
+                  `Sourcing Wholesale ${category.name} for Your Boutique or Retail Brand?`}
               </h2>
               <p className="text-xs text-charcoal-600 leading-relaxed">
-                Combine {category.name.toLowerCase()} with any other iQueen Lifestyle styles in one cart to meet the 100-piece combined MOQ, or request private-label manufacturing from our Surat facility.
+                {CATEGORY_SEO_META[category.slug]?.introBody ||
+                  `Combine ${category.name.toLowerCase()} with any other iQueen Lifestyle styles in one cart to meet the 100-piece combined MOQ, or request private-label manufacturing from our Surat facility.`}
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5 shrink-0">

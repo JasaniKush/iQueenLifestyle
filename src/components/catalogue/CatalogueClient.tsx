@@ -278,9 +278,9 @@ export function CatalogueClient({
                   {/* Card Content */}
                   <div className="p-2.5 sm:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-4">
                     <div className="space-y-1">
-                      <h2 className="font-serif text-xs sm:text-base lg:text-lg font-bold text-charcoal-900 group-hover:text-gold-700 transition line-clamp-1 sm:line-clamp-2">
+                      <h3 className="font-serif text-xs sm:text-base lg:text-lg font-bold text-charcoal-900 group-hover:text-gold-700 transition line-clamp-1 sm:line-clamp-2">
                         {prod.title}
-                      </h2>
+                      </h3>
                       <div className="text-[10px] sm:text-[11px] text-charcoal-600 line-clamp-1">
                         <strong className="text-charcoal-800">Fabric:</strong> {prod.fabric}
                       </div>

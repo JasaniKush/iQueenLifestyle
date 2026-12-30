@@ -22,6 +22,15 @@ export interface WholesaleLandingProps {
   sections: LandingSection[];
   faqs: { q: string; a: string }[];
   relatedLinks: { label: string; href: string }[];
+  lang?: string;
+  primaryCtaLabel?: string;
+  secondaryCtaLabel?: string;
+  faqHeading?: string;
+  ctaEyebrow?: string;
+  ctaHeading?: string;
+  ctaSubtext?: string;
+  registerCtaLabel?: string;
+  whatsappCtaLabel?: string;
 }
 
 export function WholesaleLandingTemplate({
@@ -36,6 +45,15 @@ export function WholesaleLandingTemplate({
   sections,
   faqs,
   relatedLinks,
+  lang,
+  primaryCtaLabel = 'Browse Wholesale Catalogue',
+  secondaryCtaLabel = 'Contact Export Desk',
+  faqHeading = 'Frequently Asked Questions',
+  ctaEyebrow = 'Combined Cart MOQ: 100 Pieces',
+  ctaHeading = 'Start Your Wholesale Sourcing Enquiry',
+  ctaSubtext = 'Register as an approved wholesale buyer or message our Surat export team directly at +91 96011 93420.',
+  registerCtaLabel = 'Register as Buyer',
+  whatsappCtaLabel = 'WhatsApp Quote',
 }: WholesaleLandingProps) {
   return (
     <>
@@ -48,7 +66,7 @@ export function WholesaleLandingTemplate({
           buildFaqPageSchema(faqs),
         ]}
       />
-      <div className="space-y-12 sm:space-y-16 pb-16 sm:pb-24">
+      <div lang={lang} className="space-y-12 sm:space-y-16 pb-16 sm:pb-24">
 
       {/* Hero Header */}
       <section className="bg-charcoal-950 text-white py-12 sm:py-20 border-b border-charcoal-800">
@@ -67,14 +85,14 @@ export function WholesaleLandingTemplate({
               href="/catalogue"
               className="w-full sm:w-auto px-7 py-3 bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-semibold text-xs uppercase tracking-widest rounded transition flex items-center justify-center gap-2"
             >
-              <span>Browse Wholesale Catalogue</span>
+              <span>{primaryCtaLabel}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/contact"
               className="w-full sm:w-auto px-7 py-3 bg-white/10 hover:bg-white/20 text-white font-medium text-xs uppercase tracking-widest rounded border border-white/20 transition text-center"
             >
-              Contact Export Desk
+              {secondaryCtaLabel}
             </Link>
           </div>
         </div>
@@ -145,7 +163,7 @@ export function WholesaleLandingTemplate({
       {/* FAQs */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <h2 className="font-serif text-2xl sm:text-3xl font-bold text-charcoal-900 text-center">
-          Frequently Asked Questions
+          {faqHeading}
         </h2>
         <div className="space-y-3">
           {faqs.map((faq) => (
@@ -171,13 +189,13 @@ export function WholesaleLandingTemplate({
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gold-400">
                 <Globe className="w-4 h-4" />
-                <span>Combined Cart MOQ: 100 Pieces</span>
+                <span>{ctaEyebrow}</span>
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold">
-                Start Your Wholesale Sourcing Enquiry
+                {ctaHeading}
               </h2>
               <p className="text-xs text-charcoal-300 max-w-xl">
-                Register as an approved wholesale buyer or message our Surat export team directly at +91 96011 93420.
+                {ctaSubtext}
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
@@ -185,7 +203,7 @@ export function WholesaleLandingTemplate({
                 href="/register"
                 className="px-6 py-3 bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-semibold text-xs uppercase tracking-widest rounded transition text-center"
               >
-                Register as Buyer
+                {registerCtaLabel}
               </Link>
               <a
                 href="https://wa.me/919601193420?text=Hello%20iQueen%20Lifestyle,%20I%20would%20like%20to%20discuss%20a%20wholesale%20order."
@@ -194,7 +212,7 @@ export function WholesaleLandingTemplate({
                 className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs uppercase tracking-widest rounded transition flex items-center justify-center gap-2"
               >
                 <MessageSquare className="w-4 h-4" />
-                <span>WhatsApp Quote</span>
+                <span>{whatsappCtaLabel}</span>
               </a>
             </div>
           </div>

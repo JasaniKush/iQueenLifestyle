@@ -38,9 +38,21 @@ interface BuildMetadataOptions {
   path: string;
   keywords?: string[];
   ogImage?: string;
+  ogLocale?: string;
+  languages?: Record<string, string>;
   noIndex?: boolean;
   absoluteTitle?: boolean;
 }
+
+export const COUNTRY_HREFLANG_ALTERNATES: Record<string, string> = {
+  'en-GB': `${SITE_URL}/uk/womens-clothing-wholesale`,
+  'en-AE': `${SITE_URL}/uae/womens-clothing-wholesale`,
+  'de-DE': `${SITE_URL}/de/damenmode-grosshandel`,
+  'en-AU': `${SITE_URL}/au/womens-clothing-wholesale`,
+  'en-CA': `${SITE_URL}/ca/womens-clothing-wholesale`,
+  'en-US': `${SITE_URL}/us/womens-clothing-wholesale`,
+  'x-default': `${SITE_URL}/womens-apparel-exporter-india`,
+};
 
 export function buildMetadata({
   title,
@@ -48,6 +60,8 @@ export function buildMetadata({
   path,
   keywords,
   ogImage = '/og-logo.png',
+  ogLocale = 'en_US',
+  languages,
   noIndex = false,
   absoluteTitle = false,
 }: BuildMetadataOptions): Metadata {
@@ -62,6 +76,7 @@ export function buildMetadata({
     ...(keywords && keywords.length > 0 ? { keywords } : {}),
     alternates: {
       canonical: canonicalUrl,
+      ...(languages ? { languages } : {}),
     },
     robots: noIndex
       ? {
@@ -85,7 +100,7 @@ export function buildMetadata({
         },
     openGraph: {
       type: 'website',
-      locale: 'en_US',
+      locale: ogLocale,
       url: canonicalUrl,
       siteName: VERIFIED_BUSINESS.name,
       title: fullOgTitle,
@@ -157,16 +172,9 @@ export function buildWebSiteSchema() {
     name: VERIFIED_BUSINESS.name,
     alternateName: 'iQueen',
     url: `${SITE_URL}/`,
+    inLanguage: 'en',
     publisher: {
       '@id': `${SITE_URL}/#organization`,
-    },
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${SITE_URL}/catalogue?search={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
     },
   };
 }
